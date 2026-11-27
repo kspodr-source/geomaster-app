@@ -110,9 +110,15 @@
   .control-group {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
   }
-  select, input[type="text"], input[type="search"] {
+  select, input[type="text"], input[type="search"], input[type="number"] {
     background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
     padding: 7px 11px; font-size: 13px; outline: none;
+  }
+  .limit-input-group {
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  #dailyNewLimit {
+    width: 72px; text-align: center; font-weight: 700;
   }
   select:focus, input:focus { border-color: var(--accent); }
 
@@ -338,13 +344,10 @@
         </select>
       </label>
       <label id="newLimitWrap">Новых/день:
-        <select id="dailyNewLimit">
-          <option value="10">10</option>
-          <option value="20" selected>20</option>
-          <option value="30">30</option>
-          <option value="50">50</option>
-          <option value="999">∞</option>
-        </select>
+        <span class="limit-input-group">
+          <input type="number" id="dailyNewLimit" min="0" max="999" step="1" value="20" inputmode="numeric" title="Введите число новых карточек в день (0–195)" />
+          <button type="button" class="btn btn-sm" id="unlimitedNewBtn" title="Изучать все доступные карточки (195)">∞</button>
+        </span>
       </label>
     </div>
     <div class="control-group">
@@ -621,6 +624,8 @@ function ensureAllCards(s) {
     settings: (() => {
       const merged = Object.assign(def.settings, s.settings || {});
       if (!merged.voiceSetByUser) merged.voice = false;
+      const lim = parseInt(merged.dailyNewLimit, 10);
+      merged.dailyNewLimit = Number.isFinite(lim) && lim >= 0 ? Math.min(999, lim) : 20;
       return merged;
     })(),
     cards: cleanCards
@@ -1373,8 +1378,65 @@ document.getElementById('regionFilter').onchange = (e) => {
 document.getElementById('inputMode').onchange = (e) => {
   state.settings.inputMode = e.target.value; saveProgress(); loadQuestion();
 };
-document.getElementById('dailyNewLimit').onchange = (e) => {
-  state.settings.dailyNewLimit = Number(e.target.value); saveProgress(); loadQuestion();
+function updateUnlimitedBtnUI() {
+  const btn = document.getElementById('unlimitedNewBtn');
+  if (!btn) return;
+  const isAll = state.settings.dailyNewLimit >= COUNTRIES.length;
+  btn.classList.toggle('btn-primary', isAll);
+}
+
+function applyDailyNewLimit(rawVal, commit = false) {
+  const inp = document.getElementById('dailyNewLimit');
+  const trimmed = String(rawVal ?? '').trim();
+  if (trimmed === '') {
+    if (!commit) return;
+    const fallback = 20;
+    state.settings.dailyNewLimit = fallback;
+    if (inp) inp.value = String(fallback);
+  } else {
+    let num = parseInt(trimmed, 10);
+    if (!Number.isFinite(num) || num < 0) num = 0;
+    if (num > 999) num = 999;
+    state.settings.dailyNewLimit = num;
+    if (commit && inp) inp.value = String(num);
+  }
+
+  updateUnlimitedBtnUI();
+
+  if (activeTab === 'capital' || activeTab === 'flag') {
+    renderSrsBadges('srsCounts', activeTab);
+    if (!currentCountry) loadQuestion();
+  } else if (activeTab === 'map') {
+    renderSrsBadges('mapSrsCounts', 'map');
+    if (!currentCountry) loadQuestion();
+  }
+
+  if (commit) {
+    saveProgress();
+    if (activeTab === 'capital' || activeTab === 'flag' || activeTab === 'map') {
+      if (!answered) loadQuestion();
+    }
+    const lbl = state.settings.dailyNewLimit >= COUNTRIES.length
+      ? 'без лимита (все 195)'
+      : `${state.settings.dailyNewLimit} шт.`;
+    showToast(`Новых карточек в день: ${lbl}`);
+  }
+}
+
+const dailyLimitInput = document.getElementById('dailyNewLimit');
+dailyLimitInput.oninput = (e) => applyDailyNewLimit(e.target.value, false);
+dailyLimitInput.onchange = (e) => applyDailyNewLimit(e.target.value, true);
+dailyLimitInput.onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    dailyLimitInput.blur();
+  }
+};
+
+document.getElementById('unlimitedNewBtn').onclick = () => {
+  const nextVal = state.settings.dailyNewLimit >= COUNTRIES.length ? 20 : COUNTRIES.length;
+  dailyLimitInput.value = String(nextVal);
+  applyDailyNewLimit(nextVal, true);
 };
 document.getElementById('voiceToggleBtn').onclick = () => {
   state.settings.voice = !state.settings.voice;
@@ -1513,6 +1575,7 @@ function applySettingsToUI() {
   document.getElementById('regionFilter').value = state.settings.region;
   document.getElementById('inputMode').value = state.settings.inputMode;
   document.getElementById('dailyNewLimit').value = String(state.settings.dailyNewLimit);
+  updateUnlimitedBtnUI();
   document.getElementById('voiceToggleBtn').textContent = state.settings.voice ? '🔊 Озвучка: ВКЛ' : '🔇 Озвучка: ВЫКЛ';
   document.getElementById('streakVal').textContent = state.streak;
 }
