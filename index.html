@@ -152,8 +152,6 @@
   .tag-new { background: rgba(56,189,248,0.16); color: #38bdf8; }
   .tag-learn { background: rgba(245,158,11,0.18); color: #fbbf24; }
   .tag-due { background: rgba(34,197,94,0.16); color: #4ade80; }
-  .tag-parallel { background: rgba(99,102,241,0.22); color: #c7d2fe; }
-  .btn-parallel-on { background: rgba(99,102,241,0.24); border-color: var(--accent-2); color: #e0e7ff; }
 
   .prompt-box {
     text-align: center; padding: 18px 10px 22px;
@@ -457,13 +455,6 @@
     .controls-bar.mobile-open .mft-arrow {
       transform: rotate(180deg);
     }
-    .mobile-parallel-btn {
-      padding: 7px 10px;
-      min-height: 35px;
-      font-size: 13px;
-      border-radius: 10px;
-      flex-shrink: 0;
-    }
     .mobile-streak-pill {
       padding: 7px 10px;
       font-size: 12px;
@@ -513,18 +504,14 @@
       font-size: 15px;
     }
     .controls-bar.mobile-open .control-group:last-of-type {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      display: flex;
       width: 100%;
       margin-top: 10px;
     }
-    .controls-bar.mobile-open #parallelToggleBtn,
     .controls-bar.mobile-open #voiceToggleBtn {
       width: 100%;
       min-height: 40px;
-      font-size: 12.5px;
-      padding: 8px 6px;
+      font-size: 13px;
     }
     .controls-bar .control-group:last-of-type .pill {
       display: none;
@@ -738,7 +725,6 @@
         <span class="mft-meta" id="mobileControlsMeta">Anki · Весь мир · 20/д</span>
         <span class="mft-arrow">▾</span>
       </button>
-      <button type="button" class="btn btn-sm mobile-parallel-btn btn-parallel-on" id="mobileParallelBtn" title="Параллельное обучение (Столицы + Флаги + Карта)">🔀</button>
       <span class="pill mobile-streak-pill">🔥 <strong id="mobileStreakVal">0</strong></span>
     </div>
     <div class="control-group">
@@ -774,7 +760,6 @@
       </label>
     </div>
     <div class="control-group">
-      <button class="btn btn-sm btn-parallel-on" id="parallelToggleBtn" title="Параллельное изучение: чередует столицы, флаги и карту для одних и тех же стран">🔀 Параллельно: ВКЛ</button>
       <button class="btn btn-sm" id="voiceToggleBtn" title="Озвучка названия страны">🔇 Озвучка: ВЫКЛ</button>
       <span class="pill">🔥 Серия: <strong id="streakVal">0</strong></span>
     </div>
@@ -1014,7 +999,7 @@ function makeDefaultState() {
     lastStudyDay: null,
     dailyNew: {}, // { "YYYY-MM-DD": { capital: 0, flag: 0, map: 0 } }
     stats: { totalReviews: 0, totalCorrect: 0 },
-    settings: { voice: false, voiceSetByUser: false, parallel: true, parallelSetByUser: false, dailyNewLimit: 20, inputMode: 'choice', sessionMode: 'srs', region: 'ALL' },
+    settings: { voice: false, voiceSetByUser: false, dailyNewLimit: 20, inputMode: 'choice', sessionMode: 'srs', region: 'ALL' },
     cards
   };
 }
@@ -1048,7 +1033,6 @@ function ensureAllCards(s) {
     settings: (() => {
       const merged = Object.assign(def.settings, s.settings || {});
       if (!merged.voiceSetByUser) merged.voice = false;
-      if (!merged.parallelSetByUser) merged.parallel = true;
       const lim = parseInt(merged.dailyNewLimit, 10);
       merged.dailyNewLimit = Number.isFinite(lim) && lim >= 0 ? Math.min(999, lim) : 20;
       return merged;
@@ -1253,8 +1237,6 @@ let answered = false;
 let lastCorrect = false;
 let currentChoices = [];
 let lastServedCountryCode = null;
-let lastServedDeck = null;
-let freeParallelQueue = [];
 
 function getFilteredCountries() {
   const reg = state.settings.region;
@@ -1283,20 +1265,6 @@ function getDeckCounts(deck) {
   }
   const remNew = Math.max(0, state.settings.dailyNewLimit - getDailyNewUsed(deck));
   return { newAvail: Math.min(cNew, remNew), newTotal: cNew, learn: cLearn, due: cDue };
-}
-
-function getCombinedDeckCounts() {
-  let newAvail = 0, newTotal = 0, learn = 0, due = 0;
-  const parts = [];
-  for (const d of DECKS) {
-    const c = getDeckCounts(d);
-    newAvail += c.newAvail;
-    newTotal += c.newTotal;
-    learn += c.learn;
-    due += c.due;
-    parts.push(`${DECK_NAMES[d]}: нов ${c.newAvail}, изуч ${c.learn}, повт ${c.due}`);
-  }
-  return { newAvail, newTotal, learn, due, breakdown: parts.join(' | ') };
 }
 
 function getCountryCrossDeckStats(countryCode, excludeDeck = null) {
@@ -1411,230 +1379,31 @@ function pickNextCountry(deck, avoidCode = lastServedCountryCode) {
   return null; // All done for today!
 }
 
-function pickNextParallelItem(preferredDeck = null) {
-  const list = getFilteredCountries();
-  if (!list.length) return null;
-  const mode = state.settings.sessionMode;
-  const now = Date.now();
-  const avoidCode = lastServedCountryCode;
-  const avoidDeck = lastServedDeck;
-
-  if (mode === 'mistakes') {
-    const items = [];
-    for (const d of DECKS) {
-      for (const c of list) {
-        if (state.cards[`${d}:${c.code}`].lapses > 0) items.push({ deck: d, country: c });
-      }
-    }
-    const base = items.length ? items : DECKS.flatMap(d => list.map(c => ({ deck: d, country: c })));
-    const nonRep = base.filter(x => x.country.code !== avoidCode && x.deck !== avoidDeck);
-    const nonRepCode = base.filter(x => x.country.code !== avoidCode);
-    const pool = nonRep.length ? nonRep : (nonRepCode.length ? nonRepCode : base);
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  if (mode === 'free') {
-    const allowedCodes = new Set(list.map(c => c.code));
-    freeParallelQueue = freeParallelQueue.filter(item => allowedCodes.has(item.country.code));
-    if (!freeParallelQueue.length) {
-      // Build a 3-country parallel batch interleaved across capital -> flag -> map (no back-to-back spoilers)
-      const shuffled = [...list].sort(() => Math.random() - 0.5);
-      const batch = shuffled.filter(c => c.code !== avoidCode).slice(0, Math.min(3, list.length));
-      if (!batch.length) batch.push(list[0]);
-      const deckOrder = preferredDeck
-        ? [preferredDeck, ...DECKS.filter(d => d !== preferredDeck)]
-        : ['capital', 'flag', 'map'];
-      for (const d of deckOrder) {
-        for (const c of batch) freeParallelQueue.push({ deck: d, country: c });
-      }
-    }
-    return freeParallelQueue.shift();
-  }
-
-  // SRS Parallel Priority:
-  // 1. Due learning cards across all 3 decks
-  const learnDue = [];
-  for (const d of DECKS) {
-    for (const c of list) {
-      const card = state.cards[`${d}:${c.code}`];
-      if (card.state === 'learning' && card.due <= now) {
-        learnDue.push({ deck: d, country: c, due: card.due });
-      }
-    }
-  }
-  if (learnDue.length) {
-    learnDue.sort((a, b) => a.due - b.due);
-    const best = learnDue.find(x => x.country.code !== avoidCode) || learnDue[0];
-    return { deck: best.deck, country: best.country };
-  }
-
-  // 2. Due review cards across all 3 decks
-  const revDue = [];
-  for (const d of DECKS) {
-    for (const c of list) {
-      const card = state.cards[`${d}:${c.code}`];
-      if (card.state === 'review' && card.due <= now) {
-        revDue.push({ deck: d, country: c, due: card.due });
-      }
-    }
-  }
-  if (revDue.length) {
-    revDue.sort((a, b) => a.due - b.due);
-    const best = revDue.find(x => x.country.code !== avoidCode) || revDue[0];
-    return { deck: best.deck, country: best.country };
-  }
-
-  // 3. New cards across decks with remaining daily quota:
-  //    Highest priority to countries that ALREADY have something studied/passed in other decks,
-  //    interleaved in parallel without back-to-back spoilers.
-  const decksWithQuota = DECKS.filter(d => getDailyNewUsed(d) < state.settings.dailyNewLimit);
-  if (decksWithQuota.length) {
-    const partial = [];
-    const freshByDeck = {};
-    for (const d of decksWithQuota) {
-      freshByDeck[d] = [];
-      for (const c of list) {
-        if (state.cards[`${d}:${c.code}`].state !== 'new') continue;
-        const st = getCountryCrossDeckStats(c.code, d);
-        if (st.started > 0) partial.push({ deck: d, country: c, st });
-        else freshByDeck[d].push(c);
-      }
-    }
-
-    const partialNonRepeat = avoidCode ? partial.filter(x => x.country.code !== avoidCode) : partial;
-    if (partialNonRepeat.length) {
-      partialNonRepeat.sort((a, b) => {
-        if (b.st.started !== a.st.started) return b.st.started - a.st.started;
-        if (b.st.passed !== a.st.passed) return b.st.passed - a.st.passed;
-        const aDiffDeck = a.deck !== avoidDeck ? 1 : 0;
-        const bDiffDeck = b.deck !== avoidDeck ? 1 : 0;
-        if (bDiffDeck !== aDiffDeck) return bDiffDeck - aDiffDeck;
-        if (b.st.lastActivity !== a.st.lastActivity) return b.st.lastActivity - a.st.lastActivity;
-        return 0;
-      });
-      return { deck: partialNonRepeat[0].deck, country: partialNonRepeat[0].country };
-    }
-
-    // Either no partial countries yet, OR the only partial country is the one we JUST saw 1 second ago:
-    // introduce 1 fresh country first so the previous country comes back on the very next turn without spoiling!
-    const deckPrefOrder = preferredDeck && decksWithQuota.includes(preferredDeck)
-      ? [preferredDeck, ...decksWithQuota.filter(d => d !== preferredDeck)]
-      : decksWithQuota;
-    for (const d of deckPrefOrder) {
-      const freshPool = freshByDeck[d];
-      if (freshPool && freshPool.length) {
-        const picked = freshPool[Math.floor(Math.random() * freshPool.length)];
-        return { deck: d, country: picked };
-      }
-    }
-
-    // Fallback: only the immediately-previous country still has remaining new aspects
-    if (partial.length) {
-      return { deck: partial[0].deck, country: partial[0].country };
-    }
-  }
-
-  // 4. Upcoming learning cards (wait steps) across all 3 decks
-  const soonLearn = [];
-  for (const d of DECKS) {
-    for (const c of list) {
-      const card = state.cards[`${d}:${c.code}`];
-      if (card.state === 'learning') {
-        soonLearn.push({ deck: d, country: c, due: card.due });
-      }
-    }
-  }
-  if (soonLearn.length) {
-    soonLearn.sort((a, b) => a.due - b.due);
-    const best = soonLearn.find(x => x.country.code !== avoidCode) || soonLearn[0];
-    return { deck: best.deck, country: best.country };
-  }
-
-  return null; // All 3 decks done for today!
-}
-
 function renderSrsBadges(containerId, deck) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  if (state.settings.parallel) {
-    const cnt = getCombinedDeckCounts();
-    el.innerHTML = `
-      <span class="srs-tag tag-parallel" title="${cnt.breakdown}">🔀 ${DECK_NAMES[deck]}</span>
-      <span class="srs-tag tag-new" title="${cnt.breakdown}">Новые: ${cnt.newAvail}</span>
-      <span class="srs-tag tag-learn" title="${cnt.breakdown}">Изучаемые: ${cnt.learn}</span>
-      <span class="srs-tag tag-due" title="${cnt.breakdown}">Повтор: ${cnt.due}</span>
-    `;
-  } else {
-    const cnt = getDeckCounts(deck);
-    el.innerHTML = `
-      <span class="srs-tag tag-new">Новые: ${cnt.newAvail}</span>
-      <span class="srs-tag tag-learn">Изучаемые: ${cnt.learn}</span>
-      <span class="srs-tag tag-due">Повтор: ${cnt.due}</span>
-    `;
-  }
-}
-
-function showTrainingView(deck) {
-  activeTab = deck;
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === deck));
-  const isQuiz = deck === 'capital' || deck === 'flag';
-  document.getElementById('quizControls').classList.remove('hidden');
-  document.getElementById('sessionModeWrap').classList.remove('hidden');
-  document.getElementById('inputModeWrap').classList.toggle('hidden', !isQuiz);
-  document.getElementById('newLimitWrap').classList.remove('hidden');
-  document.getElementById('quizView').classList.toggle('hidden', !isQuiz);
-  document.getElementById('mapView').classList.toggle('hidden', deck !== 'map');
-  document.getElementById('statsView').classList.add('hidden');
-  document.getElementById('refView').classList.add('hidden');
+  const cnt = getDeckCounts(deck);
+  el.innerHTML = `
+    <span class="srs-tag tag-new">Новые: ${cnt.newAvail}</span>
+    <span class="srs-tag tag-learn">Изучаемые: ${cnt.learn}</span>
+    <span class="srs-tag tag-due">Повтор: ${cnt.due}</span>
+  `;
 }
 
 // ---------- Quiz Rendering (Capital & Flag) ----------
-function loadQuestion(preferredDeck = null) {
+function loadQuestion() {
   answered = false;
   lastCorrect = false;
   document.getElementById('streakVal').textContent = state.streak;
   const _ms = document.getElementById('mobileStreakVal'); if (_ms) _ms.textContent = state.streak;
 
-  let deck = activeTab;
-  let pickedCountry = null;
-
-  if (state.settings.parallel) {
-    if (preferredDeck && DECKS.includes(preferredDeck)) {
-      const prefCountry = pickNextCountry(preferredDeck);
-      if (prefCountry) {
-        deck = preferredDeck;
-        pickedCountry = prefCountry;
-      } else {
-        const next = pickNextParallelItem(preferredDeck);
-        if (next) {
-          deck = next.deck;
-          pickedCountry = next.country;
-        } else {
-          deck = preferredDeck;
-          pickedCountry = null;
-        }
-      }
-    } else {
-      const next = pickNextParallelItem();
-      if (next) {
-        deck = next.deck;
-        pickedCountry = next.country;
-      } else {
-        pickedCountry = null;
-      }
-    }
-    showTrainingView(deck);
-  } else {
-    pickedCountry = pickNextCountry(deck);
-  }
-
-  if (deck === 'map') {
-    loadMapQuestion(pickedCountry);
+  if (activeTab === 'map') {
+    loadMapQuestion();
     return;
   }
-
+  const deck = activeTab;
   renderSrsBadges('srsCounts', deck);
-  currentCountry = pickedCountry;
+  currentCountry = pickNextCountry(deck);
   const promptBox = document.getElementById('promptBox');
   const answerArea = document.getElementById('answerArea');
   const feedbackArea = document.getElementById('feedbackArea');
@@ -1642,11 +1411,8 @@ function loadQuestion(preferredDeck = null) {
 
   if (!currentCountry) {
     document.getElementById('cardMeta').textContent = '';
-    const doneTitle = state.settings.parallel
-      ? '🎉 На сегодня все 3 колоды пройдены!'
-      : '🎉 На сегодня колода пройдена!';
     promptBox.innerHTML = `
-      <div class="prompt-title">${doneTitle}</div>
+      <div class="prompt-title">🎉 На сегодня колода пройдена!</div>
       <p style="color:var(--muted)">Все запланированные карточки повторены. Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</p>
       <button class="btn btn-primary" onclick="switchToFree()">Перейти в свободную тренировку</button>
     `;
@@ -1780,7 +1546,6 @@ function finishAttempt(deck, isOk, targetContainerId = 'feedbackArea') {
 window.rateCard = async function(deck, quality) {
   if (!currentCountry) return;
   lastServedCountryCode = currentCountry.code;
-  lastServedDeck = deck;
   const key = `${deck}:${currentCountry.code}`;
   const prev = state.cards[key];
   if (prev.state === 'new') incDailyNewUsed(deck);
@@ -1878,7 +1643,7 @@ function focusOnCountry(country) {
 
 let mapUsedHint = false;
 
-async function loadMapQuestion(prepickedCountry = undefined) {
+async function loadMapQuestion() {
   answered = false;
   lastCorrect = false;
   mapUsedHint = false;
@@ -1886,17 +1651,14 @@ async function loadMapQuestion(prepickedCountry = undefined) {
   clearMapHighlights();
   document.getElementById('mapFeedbackArea').innerHTML = '';
   renderSrsBadges('mapSrsCounts', 'map');
-  currentCountry = prepickedCountry !== undefined ? prepickedCountry : pickNextCountry('map');
+  currentCountry = pickNextCountry('map');
 
   if (!currentCountry) {
-    const doneTitle = state.settings.parallel
-      ? '🎉 Все 3 колоды на сегодня пройдены!'
-      : '🎉 Колода карты на сегодня пройдена!';
-    document.getElementById('mapTargetName').textContent = doneTitle;
+    document.getElementById('mapTargetName').textContent = '🎉 Колода карты на сегодня пройдена!';
     document.getElementById('mapCardMeta').textContent = '';
     document.getElementById('mapFeedbackArea').innerHTML = `
       <div class="feedback ok">
-        <div class="feedback-title">Все запланированные карточки повторены</div>
+        <div class="feedback-title">Все запланированные страны на карте повторены</div>
         <div class="feedback-sub">Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</div>
       </div>
       <div style="text-align:center; margin-top:12px;">
@@ -1919,7 +1681,6 @@ async function finishMapAttempt(isOk) {
   answered = true;
   lastCorrect = isOk;
   lastServedCountryCode = currentCountry.code;
-  lastServedDeck = 'map';
   state.stats.totalReviews++;
   if (isOk) {
     state.stats.totalCorrect++;
@@ -1946,14 +1707,13 @@ async function finishMapAttempt(isOk) {
     ? (mapUsedHint ? '✅ Верно (с подсказкой)' : '✅ Верно!')
     : '❌ Неверно';
   const infoLine = `${codeToEmoji(currentCountry.code)} ${currentCountry.name} — столица: ${currentCountry.capital} (${currentCountry.region}) · Повтор через: ${sm2.label}`;
-  const nextLabel = state.settings.parallel ? 'Следующая карточка →' : 'Следующая страна →';
   document.getElementById('mapFeedbackArea').innerHTML = `
     <div class="feedback ${isOk ? 'ok' : 'bad'}">
       <div class="feedback-title">${statusTitle}</div>
       <div class="feedback-sub">${infoLine}</div>
     </div>
     <div style="text-align:center; margin-top:12px;">
-      <button class="btn btn-primary" onclick="loadQuestion()">${nextLabel}</button>
+      <button class="btn btn-primary" onclick="loadMapQuestion()">Следующая страна →</button>
     </div>
   `;
 }
@@ -2090,7 +1850,7 @@ function switchTab(tab) {
   document.getElementById('statsView').classList.toggle('hidden', tab !== 'stats');
   document.getElementById('refView').classList.toggle('hidden', tab !== 'ref');
 
-  if (isTrain) loadQuestion(tab);
+  if (isTrain) loadQuestion();
   if (tab === 'stats') renderStats();
   if (tab === 'ref') renderRef();
 }
@@ -2106,43 +1866,11 @@ document.getElementById('mobileFilterToggle').onclick = () => {
   btn.setAttribute('aria-expanded', String(isOpen));
 };
 
-function updateParallelBtnUI() {
-  const on = Boolean(state.settings.parallel);
-  const btn = document.getElementById('parallelToggleBtn');
-  const mBtn = document.getElementById('mobileParallelBtn');
-  if (btn) {
-    btn.textContent = on ? '🔀 Параллельно: ВКЛ' : '🔀 Параллельно: ВЫКЛ';
-    btn.classList.toggle('btn-parallel-on', on);
-  }
-  if (mBtn) {
-    mBtn.classList.toggle('btn-parallel-on', on);
-    mBtn.setAttribute('aria-pressed', String(on));
-  }
-}
-
-function toggleParallelMode() {
-  state.settings.parallel = !state.settings.parallel;
-  state.settings.parallelSetByUser = true;
-  freeParallelQueue = [];
-  updateParallelBtnUI();
-  updateMobileSummaryUI();
-  saveProgress();
-  if (activeTab === 'capital' || activeTab === 'flag' || activeTab === 'map') {
-    loadQuestion(activeTab);
-  }
-  showToast(state.settings.parallel
-    ? 'Параллельное обучение ВКЛ (Столицы + Флаги + Карта)'
-    : 'Параллельное обучение ВЫКЛ (только выбранная колода)');
-}
-
-document.getElementById('parallelToggleBtn').onclick = toggleParallelMode;
-document.getElementById('mobileParallelBtn').onclick = toggleParallelMode;
-
 document.getElementById('sessionMode').onchange = (e) => {
-  state.settings.sessionMode = e.target.value; freeParallelQueue = []; updateMobileSummaryUI(); saveProgress(); loadQuestion(activeTab);
+  state.settings.sessionMode = e.target.value; updateMobileSummaryUI(); saveProgress(); loadQuestion();
 };
 document.getElementById('regionFilter').onchange = (e) => {
-  state.settings.region = e.target.value; freeParallelQueue = []; updateMobileSummaryUI(); saveProgress(); loadQuestion(activeTab);
+  state.settings.region = e.target.value; updateMobileSummaryUI(); saveProgress(); loadQuestion();
 };
 document.getElementById('inputMode').onchange = (e) => {
   state.settings.inputMode = e.target.value; updateMobileSummaryUI(); saveProgress(); loadQuestion();
@@ -2357,7 +2085,6 @@ function applySettingsToUI() {
   document.getElementById('inputMode').value = state.settings.inputMode;
   document.getElementById('dailyNewLimit').value = String(state.settings.dailyNewLimit);
   updateUnlimitedBtnUI();
-  updateParallelBtnUI();
   document.getElementById('voiceToggleBtn').textContent = state.settings.voice ? '🔊 Озвучка: ВКЛ' : '🔇 Озвучка: ВЫКЛ';
   document.getElementById('streakVal').textContent = state.streak;
   const _ms = document.getElementById('mobileStreakVal'); if (_ms) _ms.textContent = state.streak;
