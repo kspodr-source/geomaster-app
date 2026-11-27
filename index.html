@@ -367,7 +367,7 @@
   <!-- MAP VIEW -->
   <section class="card hidden" id="mapView">
     <div class="quiz-header">
-      <div style="font-weight:600;color:var(--muted)">Свободная тренировка на карте</div>
+      <div class="srs-counts" id="mapSrsCounts"></div>
       <div id="mapCardMeta"></div>
     </div>
     <div class="map-banner">
@@ -431,7 +431,7 @@
     <div class="ref-table-wrap">
       <table>
         <thead>
-          <tr><th>Флаг</th><th>Страна</th><th>Столица</th><th>Регион</th><th>SRS (Стол / Флаг)</th></tr>
+          <tr><th>Флаг</th><th>Страна</th><th>Столица</th><th>Регион</th><th>SRS (Стол / Флаг / Карта)</th></tr>
         </thead>
         <tbody id="refBody"></tbody>
       </table>
@@ -528,8 +528,8 @@ const COUNTRIES = [{"code": "al", "num": "008", "name": "Албания", "capit
 // ---------- Helpers ----------
 const DAY_MS = 86400000;
 const MIN_MS = 60000;
-const DECKS = ['capital', 'flag'];
-const DECK_NAMES = { capital: 'Столицы', flag: 'Флаги' };
+const DECKS = ['capital', 'flag', 'map'];
+const DECK_NAMES = { capital: 'Столицы', flag: 'Флаги', map: 'Карта' };
 
 function codeToEmoji(code) {
   return code.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
@@ -585,7 +585,7 @@ function makeDefaultState() {
     updatedAt: Date.now(),
     streak: 0,
     lastStudyDay: null,
-    dailyNew: {}, // { "YYYY-MM-DD": { capital: 0, flag: 0 } }
+    dailyNew: {}, // { "YYYY-MM-DD": { capital: 0, flag: 0, map: 0 } }
     stats: { totalReviews: 0, totalCorrect: 0 },
     settings: { voice: false, voiceSetByUser: false, dailyNewLimit: 20, inputMode: 'choice', sessionMode: 'srs', region: 'ALL' },
     cards
@@ -833,7 +833,7 @@ function getDailyNewUsed(deck) {
 }
 function incDailyNewUsed(deck) {
   const tk = todayKey();
-  if (!state.dailyNew[tk]) state.dailyNew[tk] = { capital: 0, flag: 0 };
+  if (!state.dailyNew[tk]) state.dailyNew[tk] = { capital: 0, flag: 0, map: 0 };
   state.dailyNew[tk][deck] = (state.dailyNew[tk][deck] || 0) + 1;
 }
 
@@ -844,7 +844,7 @@ function getDeckCounts(deck) {
   for (const c of list) {
     const card = state.cards[`${deck}:${c.code}`];
     if (card.state === 'new') cNew++;
-    else if (card.state === 'learning' && card.due <= now) cLearn++;
+    else if (card.state === 'learning') cLearn++;
     else if (card.state === 'review' && card.due <= now) cDue++;
   }
   const remNew = Math.max(0, state.settings.dailyNewLimit - getDailyNewUsed(deck));
@@ -885,10 +885,10 @@ function pickNextCountry(deck) {
     if (newCards.length) return newCards[Math.floor(Math.random() * newCards.length)];
   }
 
-  // Upcoming learning cards within 20 min
+  // Upcoming learning cards (wait steps)
   const soonLearn = list.filter(c => {
     const card = state.cards[`${deck}:${c.code}`];
-    return card.state === 'learning' && card.due <= now + 20 * MIN_MS;
+    return card.state === 'learning';
   }).sort((a,b) => state.cards[`${deck}:${a.code}`].due - state.cards[`${deck}:${b.code}`].due);
   if (soonLearn.length) return soonLearn[0];
 
@@ -1150,33 +1150,41 @@ function focusOnCountry(country) {
   mapSvg.transition().duration(650).call(mapZoom.transform, t);
 }
 
-function pickRandomMapCountry() {
-  const list = getFilteredCountries();
-  const pool = list.filter(c => !currentCountry || c.code !== currentCountry.code);
-  const src = pool.length ? pool : list;
-  return src[Math.floor(Math.random() * src.length)] || null;
-}
+let mapUsedHint = false;
 
 async function loadMapQuestion() {
   answered = false;
   lastCorrect = false;
+  mapUsedHint = false;
   await initMap();
   clearMapHighlights();
   document.getElementById('mapFeedbackArea').innerHTML = '';
-  currentCountry = pickRandomMapCountry();
+  renderSrsBadges('mapSrsCounts', 'map');
+  currentCountry = pickNextCountry('map');
 
   if (!currentCountry) {
-    document.getElementById('mapTargetName').textContent = '—';
+    document.getElementById('mapTargetName').textContent = '🎉 Колода карты на сегодня пройдена!';
     document.getElementById('mapCardMeta').textContent = '';
+    document.getElementById('mapFeedbackArea').innerHTML = `
+      <div class="feedback ok">
+        <div class="feedback-title">Все запланированные страны на карте повторены</div>
+        <div class="feedback-sub">Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</div>
+      </div>
+      <div style="text-align:center; margin-top:12px;">
+        <button class="btn btn-primary" onclick="switchToFree()">Перейти в свободную тренировку</button>
+      </div>
+    `;
     return;
   }
+  const card = state.cards[`map:${currentCountry.code}`];
   document.getElementById('mapTargetName').textContent = currentCountry.name;
-  document.getElementById('mapCardMeta').textContent = `Регион: ${currentCountry.region}`;
+  document.getElementById('mapCardMeta').textContent =
+    `Регион: ${currentCountry.region} · Интервал: ${card.interval} дн · Ease: ${card.ease}`;
   speakRu(currentCountry.name);
 }
 window.loadMapQuestion = loadMapQuestion;
 
-function finishMapAttempt(isOk) {
+async function finishMapAttempt(isOk) {
   answered = true;
   lastCorrect = isOk;
   state.stats.totalReviews++;
@@ -1188,12 +1196,25 @@ function finishMapAttempt(isOk) {
   }
   state.lastStudyDay = todayKey();
   document.getElementById('streakVal').textContent = state.streak;
-  saveProgress();
 
-  const infoLine = `${codeToEmoji(currentCountry.code)} ${currentCountry.name} — столица: ${currentCountry.capital} (${currentCountry.region})`;
+  // Automatic SRS grading for Map without manual buttons:
+  // Correct without hint -> Good (3), Correct with hint -> Hard (2), Wrong / Give up -> Again (1)
+  const key = `map:${currentCountry.code}`;
+  const prev = state.cards[key];
+  if (prev.state === 'new') incDailyNewUsed('map');
+  const autoQuality = isOk ? (mapUsedHint ? 2 : 3) : 1;
+  const sm2 = computeSM2(prev, autoQuality);
+  state.cards[key] = sm2.card;
+  renderSrsBadges('mapSrsCounts', 'map');
+  await saveProgress();
+
+  const statusTitle = isOk
+    ? (mapUsedHint ? '✅ Верно (с подсказкой)' : '✅ Верно!')
+    : '❌ Неверно';
+  const infoLine = `${codeToEmoji(currentCountry.code)} ${currentCountry.name} — столица: ${currentCountry.capital} (${currentCountry.region}) · Повтор через: ${sm2.label}`;
   document.getElementById('mapFeedbackArea').innerHTML = `
     <div class="feedback ${isOk ? 'ok' : 'bad'}">
-      <div class="feedback-title">${isOk ? '✅ Верно!' : '❌ Неверно'}</div>
+      <div class="feedback-title">${statusTitle}</div>
       <div class="feedback-sub">${infoLine}</div>
     </div>
     <div style="text-align:center; margin-top:12px;">
@@ -1218,7 +1239,8 @@ function handleMapClick(clicked) {
 
 document.getElementById('mapSpeakBtn').onclick = () => currentCountry && speakRu(currentCountry.name, true);
 document.getElementById('mapHintBtn').onclick = () => {
-  if (!currentCountry) return;
+  if (!currentCountry || answered) return;
+  mapUsedHint = true;
   highlightCountryOnMap(currentCountry, 'target-hint');
   focusOnCountry(currentCountry);
 };
@@ -1307,12 +1329,13 @@ function renderRef() {
   document.getElementById('refBody').innerHTML = rows.map(c => {
     const c1 = state.cards[`capital:${c.code}`];
     const c2 = state.cards[`flag:${c.code}`];
+    const c3 = state.cards[`map:${c.code}`];
     return `<tr>
       <td><img class="ref-flag" src="${flagUrl(c.code)}" loading="lazy" alt="${c.code}" onerror="this.replaceWith('${codeToEmoji(c.code)}')" /></td>
       <td><strong>${c.name}</strong></td>
       <td>${c.capital}</td>
       <td>${c.region}</td>
-      <td>${badge(c1)} ${c1.interval}д / ${badge(c2)} ${c2.interval}д</td>
+      <td>${badge(c1)} ${c1.interval}д / ${badge(c2)} ${c2.interval}д / ${badge(c3)} ${c3.interval}д</td>
     </tr>`;
   }).join('');
 }
@@ -1324,9 +1347,9 @@ function switchTab(tab) {
   const isQuiz = tab === 'capital' || tab === 'flag';
   const isTrain = isQuiz || tab === 'map';
   document.getElementById('quizControls').classList.toggle('hidden', !isTrain);
-  document.getElementById('sessionModeWrap').classList.toggle('hidden', !isQuiz);
+  document.getElementById('sessionModeWrap').classList.toggle('hidden', !isTrain);
   document.getElementById('inputModeWrap').classList.toggle('hidden', !isQuiz);
-  document.getElementById('newLimitWrap').classList.toggle('hidden', !isQuiz);
+  document.getElementById('newLimitWrap').classList.toggle('hidden', !isTrain);
   document.getElementById('quizView').classList.toggle('hidden', !isQuiz);
   document.getElementById('mapView').classList.toggle('hidden', tab !== 'map');
   document.getElementById('statsView').classList.toggle('hidden', tab !== 'stats');
@@ -1589,7 +1612,8 @@ function mergeStates(localRaw, remoteRaw, uid) {
     const rd = rem.dailyNew[day] || {};
     dailyNew[day] = {
       capital: Math.max(ld.capital || 0, rd.capital || 0),
-      flag: Math.max(ld.flag || 0, rd.flag || 0)
+      flag: Math.max(ld.flag || 0, rd.flag || 0),
+      map: Math.max(ld.map || 0, rd.map || 0)
     };
   }
 
@@ -1681,6 +1705,7 @@ function refreshUIAfterSync(forceReloadQuestion = false) {
     renderSrsBadges('srsCounts', activeTab);
     if (forceReloadQuestion || !currentCountry) loadQuestion();
   } else if (activeTab === 'map') {
+    renderSrsBadges('mapSrsCounts', 'map');
     if (forceReloadQuestion || !currentCountry) loadQuestion();
   } else if (activeTab === 'stats') {
     renderStats();
