@@ -6,7 +6,7 @@
 <title>ГеоМастер — Все 195 стран мира (SRS / Anki)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;1,800;1,900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -14,253 +14,607 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   :root {
-    --bg: #0f172a;
-    --bg-elev: #1e293b;
-    --bg-card: #162033;
-    --border: #2d3c57;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent-2: #6366f1;
-    --ok: #22c55e;
+    --bg: #0c091d;
+    --bg-deep: #090617;
+    --bg-elev: #1d1642;
+    --bg-elev-hover: #271e56;
+    --bg-card: rgba(21, 16, 48, 0.86);
+    --bg-input: rgba(12, 9, 30, 0.88);
+    --border: rgba(145, 118, 255, 0.22);
+    --border-strong: rgba(167, 139, 250, 0.42);
+    --text: #f5f3ff;
+    --muted: #a6a0c9;
+    --lime: #66eb3c;
+    --lime-2: #41c423;
+    --lime-shadow: #227a11;
+    --lime-text: #081c09;
+    --violet: #7c3aed;
+    --indigo: #6366f1;
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --ok: #4ade80;
     --warn: #f59e0b;
-    --bad: #ef4444;
-    --radius: 14px;
+    --bad: #f43f5e;
+    --radius: 16px;
+    --font-ui: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: "Montserrat", "Onest", -apple-system, sans-serif;
   }
+
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-ui);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-variant-numeric: tabular-nums;
     min-height: 100vh;
+    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
   button, input, select {
-    font-family: inherit;
+    font-family: var(--font-ui);
     color: inherit;
   }
+
+  /* GeoPulse Arena Ambient Background */
+  .arena-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 55% at 15% -5%, rgba(124, 58, 237, 0.34) 0%, transparent 65%),
+      radial-gradient(ellipse 65% 50% at 88% 8%, rgba(56, 189, 248, 0.2) 0%, transparent 62%),
+      radial-gradient(ellipse 70% 55% at 50% 105%, rgba(99, 102, 241, 0.24) 0%, transparent 65%),
+      linear-gradient(180deg, #120d2d 0%, #0c091d 55%, #090616 100%);
+  }
+  .arena-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.45), transparent),
+      radial-gradient(1.5px 1.5px at 28% 72%, rgba(196,181,253,0.4), transparent),
+      radial-gradient(2px 2px at 46% 24%, rgba(56,189,248,0.4), transparent),
+      radial-gradient(1.5px 1.5px at 67% 14%, rgba(255,255,255,0.4), transparent),
+      radial-gradient(1.5px 1.5px at 84% 48%, rgba(196,181,253,0.35), transparent),
+      radial-gradient(2px 2px at 91% 82%, rgba(102,235,60,0.3), transparent),
+      radial-gradient(1.5px 1.5px at 19% 88%, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1.5px 1.5px at 58% 66%, rgba(255,255,255,0.28), transparent);
+    opacity: 0.85;
+  }
+  .arena-contours {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.085;
+  }
+
+  /* Sharp Vector Icon System */
+  .sv-ico {
+    width: 16px;
+    height: 16px;
+    display: inline-block;
+    vertical-align: -0.2em;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+  .sv-ico.sm { width: 14px; height: 14px; }
+  .sv-ico.lg { width: 20px; height: 20px; }
+  .sv-ico.xl { width: 24px; height: 24px; }
+
+  /* Topbar */
   .topbar {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(15, 23, 42, 0.92);
-    backdrop-filter: blur(10px);
+    background: rgba(13, 9, 31, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 6px 28px rgba(4, 2, 14, 0.45);
+    padding: 10px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   }
   .brand {
-    display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-mark {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--violet), var(--indigo));
+    border: 1px solid rgba(196, 181, 253, 0.35);
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.42), inset 0 1px 0 rgba(255,255,255,0.25);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(180deg, #ffffff 20%, #d8ceff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
   .brand-badge {
-    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(124, 58, 237, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.36);
+    color: #ddd6fe;
+    letter-spacing: 0.01em;
   }
+
   .nav {
     display: flex; flex-wrap: wrap; gap: 6px;
   }
   .nav-btn {
-    background: transparent; border: 1px solid var(--border); border-radius: 10px;
-    padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted);
-    transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(25, 19, 58, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 13px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; color: var(--muted);
+    transition: all 0.16s ease;
+    display: inline-flex; align-items: center; gap: 7px;
   }
-  .nav-btn:hover { color: var(--text); border-color: #475569; }
+  .nav-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: rgba(38, 29, 84, 0.85);
+  }
   .nav-btn.active {
-    background: var(--accent-2); border-color: var(--accent-2); color: #fff;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    border-color: rgba(196, 181, 253, 0.5);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(109, 40, 217, 0.45), inset 0 1px 0 rgba(255,255,255,0.28);
   }
+  .nav-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
   .top-actions {
     display: flex; align-items: center; gap: 8px;
   }
   .pill {
-    font-size: 12px; padding: 5px 10px; border-radius: 999px;
-    background: var(--bg-elev); border: 1px solid var(--border); color: var(--muted);
+    font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+    background: rgba(23, 17, 52, 0.9);
+    border: 1px solid var(--border);
+    color: var(--muted);
     display: inline-flex; align-items: center; gap: 6px;
   }
-  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-  .pill .dot.syncing { background: var(--warn); }
-  .pill .dot.offline { background: var(--muted); }
-  .pill .dot.error { background: var(--bad); }
-  .auth-field { margin-bottom: 10px; }
-  .auth-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .auth-field input {
-    width: 100%; background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 9px; padding: 9px 12px; font-size: 14px; outline: none;
+  .pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 8px rgba(102, 235, 60, 0.75);
   }
-  .auth-field input:focus { border-color: var(--accent); }
-  .auth-msg { font-size: 13px; margin-top: 10px; min-height: 18px; color: var(--accent); }
-  .auth-msg.err { color: #fca5a5; }
-  .auth-msg.ok { color: #86efac; }
+  .pill .dot.syncing { background: var(--gold); box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+  .pill .dot.offline { background: #6b648f; box-shadow: none; }
+  .pill .dot.error { background: var(--bad); box-shadow: 0 0 8px rgba(244, 63, 94, 0.7); }
+
+  .streak-pill {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 88, 12, 0.14));
+    border-color: rgba(251, 191, 36, 0.42);
+    color: #fde68a;
+  }
+  .streak-pill .sv-ico { color: var(--gold); }
+  .streak-pill strong { color: #ffffff; font-weight: 700; }
+
+  /* Buttons */
   .btn {
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-    transition: all 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 14px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .btn:hover { border-color: var(--accent); background: #26354d; }
-  .btn-primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-  .btn-primary:hover { background: #4f46e5; }
-  .btn-ok { background: #16a34a; border-color: #16a34a; color: #fff; }
-  .btn-warn { background: #d97706; border-color: #d97706; color: #fff; }
-  .btn-bad { background: #dc2626; border-color: #dc2626; color: #fff; }
-  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-elev-hover);
+  }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: linear-gradient(180deg, var(--lime) 0%, var(--lime-2) 100%);
+    border: 1px solid rgba(187, 247, 208, 0.55);
+    color: var(--lime-text);
+    font-weight: 700;
+    box-shadow: 0 3px 0 var(--lime-shadow), 0 8px 20px rgba(72, 201, 40, 0.28), inset 0 1px 0 rgba(255,255,255,0.48);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(180deg, #7bf355 0%, #4ed42e 100%);
+    border-color: rgba(220, 252, 231, 0.8);
+    box-shadow: 0 3px 0 var(--lime-shadow), 0 10px 24px rgba(72, 201, 40, 0.4), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  .btn-primary:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--lime-shadow), 0 4px 12px rgba(72, 201, 40, 0.25);
+  }
+  .btn-violet {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    border: 1px solid rgba(196, 181, 253, 0.48);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+  .btn-violet:hover {
+    background: linear-gradient(135deg, #7477f8 0%, #9b70fa 100%);
+    border-color: rgba(221, 214, 254, 0.7);
+  }
+  .btn-ok {
+    background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+    border-color: rgba(167, 243, 208, 0.45);
+    color: #052e16;
+    font-weight: 700;
+  }
+  .btn-warn { background: #d97706; border-color: #f59e0b; color: #fff; }
+  .btn-bad {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(244, 63, 94, 0.48);
+    color: #fda4af;
+  }
+  .btn-bad:hover {
+    background: rgba(244, 63, 94, 0.28);
+    border-color: #fb7185;
+    color: #fff;
+  }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 9px; }
 
   .container {
-    max-width: 1120px; margin: 0 auto; padding: 16px;
+    position: relative;
+    z-index: 2;
+    max-width: 1120px; margin: 0 auto; padding: 18px 16px 36px;
   }
+
+  /* Controls Bar (Clean Onest Typography) */
   .controls-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 14px; margin-bottom: 14px;
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 28px rgba(4, 2, 16, 0.35), inset 0 1px 0 rgba(255,255,255,0.06);
   }
   .control-group {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px;
-    font-weight: 500; letter-spacing: -0.01em;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
   }
   .control-group label {
-    color: var(--muted); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 7px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: -0.005em;
   }
   select, input[type="text"], input[type="search"], input[type="number"] {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
-    padding: 7px 11px; font-size: 13px; font-weight: 500; color: var(--text);
-    letter-spacing: -0.01em; outline: none;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 30px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a6a0c9' stroke-width='2.4' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  select option {
+    background: #161036;
+    color: #f5f3ff;
+  }
+  select:focus, input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
   }
   .limit-input-group {
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 5px;
   }
   #dailyNewLimit {
-    width: 72px; text-align: center; font-weight: 600;
+    width: 68px; text-align: center; font-weight: 600; padding: 7px 8px;
   }
-  .mobile-controls-summary {
-    display: none;
-  }
-  select:focus, input:focus { border-color: var(--accent); }
+  .mobile-controls-summary { display: none; }
 
+  /* Main Arena Card */
   .card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 20px;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 18px 46px rgba(4, 2, 18, 0.5), inset 0 1px 0 rgba(255,255,255,0.08);
   }
   .hidden { display: none !important; }
 
   /* Quiz layout */
   .quiz-header {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    margin-bottom: 14px; font-size: 13px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 16px; font-size: 13px; color: var(--muted);
   }
   .srs-counts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .srs-tag { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-  .tag-new { background: rgba(56,189,248,0.16); color: #38bdf8; }
-  .tag-learn { background: rgba(245,158,11,0.18); color: #fbbf24; }
-  .tag-due { background: rgba(34,197,94,0.16); color: #4ade80; }
+  .srs-tag {
+    padding: 4px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .tag-new { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); color: #7dd3fc; }
+  .tag-learn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.32); color: #fde68a; }
+  .tag-due { background: rgba(102, 235, 60, 0.14); border-color: rgba(102, 235, 60, 0.32); color: #86efac; }
+
+  #cardMeta, #mapCardMeta {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 500;
+  }
 
   .prompt-box {
-    text-align: center; padding: 18px 10px 22px;
+    text-align: center; padding: 18px 10px 24px;
   }
-  .prompt-label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-  .prompt-title { font-size: clamp(26px, 4vw, 38px); font-weight: 800; margin: 8px 0 10px; }
+  .prompt-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #b7b0dc;
+    letter-spacing: 0.02em;
+  }
+  .prompt-title {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: clamp(28px, 4.4vw, 44px);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    margin: 10px 0 14px;
+    background: linear-gradient(180deg, #ffffff 15%, #ddd6fe 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 6px 18px rgba(124, 58, 237, 0.34));
+  }
+
   .flag-display {
     display: inline-flex; align-items: center; justify-content: center;
-    background: #0b1220; border: 1px solid var(--border); border-radius: 14px;
-    padding: 14px; margin: 10px auto; min-width: 240px; min-height: 150px;
+    background: rgba(9, 6, 24, 0.72);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 16px; margin: 12px auto;
+    min-width: 248px; min-height: 156px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 28px rgba(124, 58, 237, 0.18);
   }
   .flag-display img {
-    max-width: 280px; max-height: 180px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    max-width: 280px; max-height: 180px; border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     display: block;
   }
-  .flag-emoji-big { font-size: 110px; line-height: 1; }
+  .flag-code-fallback {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: 46px;
+    letter-spacing: 0.08em;
+    color: #ddd6fe;
+    padding: 18px 34px;
+    border: 2px solid var(--border-strong);
+    border-radius: 10px;
+  }
+  .mini-flag {
+    width: 22px; height: 15px; object-fit: cover; border-radius: 3px;
+    vertical-align: -2px; margin-right: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+  .mini-code {
+    display: inline-block;
+    font-size: 11px; font-weight: 700;
+    padding: 1px 5px; border-radius: 4px;
+    background: rgba(124, 58, 237, 0.25);
+    border: 1px solid var(--border);
+    color: #ddd6fe;
+    margin-right: 5px;
+    vertical-align: 1px;
+  }
 
+  /* Answer choices */
   .options-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
-    max-width: 680px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    max-width: 700px; margin: 0 auto;
   }
   @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
   .opt-btn {
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
-    padding: 14px 16px; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left;
-    transition: all 0.14s; display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, rgba(35, 27, 78, 0.92) 0%, rgba(25, 19, 58, 0.96) 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 17px;
+    font-size: 15.5px; font-weight: 600;
+    cursor: pointer; text-align: left;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 3px 0 rgba(9, 6, 26, 0.85), inset 0 1px 0 rgba(255,255,255,0.08);
   }
-  .opt-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
-  .opt-btn.correct { background: rgba(34,197,94,0.2); border-color: var(--ok); color: #dcfce7; }
-  .opt-btn.wrong { background: rgba(239,68,68,0.2); border-color: var(--bad); color: #fee2e2; }
+  .opt-btn:hover:not(:disabled) {
+    border-color: rgba(167, 139, 250, 0.65);
+    background: linear-gradient(180deg, rgba(48, 37, 104, 0.96) 0%, rgba(33, 25, 76, 0.98) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 rgba(9, 6, 26, 0.9), 0 8px 22px rgba(124, 58, 237, 0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .opt-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(9, 6, 26, 0.9);
+  }
+  .opt-btn.correct {
+    background: linear-gradient(180deg, rgba(74, 222, 128, 0.28) 0%, rgba(34, 197, 94, 0.2) 100%);
+    border-color: var(--lime);
+    color: #ecfdf5;
+    box-shadow: 0 0 0 1px rgba(102, 235, 60, 0.35), 0 8px 24px rgba(74, 222, 128, 0.24);
+  }
+  .opt-btn.wrong {
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.28) 0%, rgba(225, 29, 72, 0.2) 100%);
+    border-color: var(--bad);
+    color: #ffe4e6;
+    animation: arenaShake 0.34s ease;
+  }
   .opt-num {
-    width: 24px; height: 24px; border-radius: 6px; background: var(--bg);
-    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted);
+    width: 26px; height: 26px; border-radius: 7px;
+    background: rgba(12, 9, 30, 0.78);
+    border: 1px solid rgba(145, 118, 255, 0.26);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--muted);
     flex-shrink: 0;
   }
+  .opt-btn.correct .opt-num { background: var(--lime); border-color: var(--lime); color: var(--lime-text); }
+  .opt-btn.wrong .opt-num { background: var(--bad); border-color: var(--bad); color: #fff; }
 
   .type-box {
-    max-width: 520px; margin: 0 auto; display: flex; gap: 8px;
+    max-width: 540px; margin: 0 auto; display: flex; gap: 10px;
   }
-  .type-box input { flex: 1; font-size: 16px; padding: 12px 14px; }
+  .type-box input { flex: 1; font-size: 16px; padding: 13px 15px; border-radius: 12px; }
+  .type-box .btn-primary { padding: 12px 22px; font-size: 14.5px; }
 
   .feedback {
-    max-width: 680px; margin: 16px auto 0; padding: 14px 16px; border-radius: 12px;
-    border: 1px solid var(--border); background: #0f192d; text-align: center;
+    max-width: 700px; margin: 18px auto 0; padding: 15px 18px; border-radius: 14px;
+    border: 1px solid var(--border); background: rgba(14, 10, 34, 0.88); text-align: center;
   }
-  .feedback.ok { border-color: var(--ok); background: rgba(34,197,94,0.1); }
-  .feedback.bad { border-color: var(--bad); background: rgba(239,68,68,0.1); }
-  .feedback-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-  .feedback-sub { font-size: 13px; color: var(--muted); }
+  .feedback.ok {
+    border-color: rgba(102, 235, 60, 0.55);
+    background: linear-gradient(180deg, rgba(74, 222, 128, 0.14), rgba(16, 185, 129, 0.08));
+  }
+  .feedback.bad {
+    border-color: rgba(244, 63, 94, 0.55);
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.15), rgba(190, 18, 60, 0.08));
+    animation: arenaShake 0.34s ease;
+  }
+  .feedback-title {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 17px; font-weight: 800;
+    margin-bottom: 5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .feedback.ok .feedback-title { color: var(--lime); }
+  .feedback.bad .feedback-title { color: #fb7185; }
+  .feedback-sub { font-size: 13.5px; color: #c7c1e6; font-weight: 500; }
 
+  /* SRS Bar */
   .srs-bar {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-    max-width: 680px; margin: 12px auto 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px;
+    max-width: 700px; margin: 14px auto 0;
   }
   @media (max-width: 540px) { .srs-bar { grid-template-columns: repeat(2, 1fr); } }
   .srs-btn {
-    border: 1px solid var(--border); border-radius: 11px; padding: 10px 8px; cursor: pointer;
-    background: var(--bg-elev); display: flex; flex-direction: column; align-items: center; gap: 2px;
-    transition: all 0.14s;
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 8px;
+    cursor: pointer;
+    background: rgba(29, 22, 66, 0.92);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    box-shadow: 0 3px 0 rgba(9, 6, 26, 0.85), inset 0 1px 0 rgba(255,255,255,0.07);
   }
-  .srs-btn strong { font-size: 14px; }
-  .srs-btn span { font-size: 11px; color: var(--muted); }
-  .srs-btn.rec { box-shadow: 0 0 0 2px var(--accent); }
-  .srs-btn.q1:hover { border-color: var(--bad); background: rgba(239,68,68,0.18); }
-  .srs-btn.q2:hover { border-color: var(--warn); background: rgba(245,158,11,0.18); }
-  .srs-btn.q3:hover { border-color: var(--ok); background: rgba(34,197,94,0.18); }
-  .srs-btn.q4:hover { border-color: var(--accent); background: rgba(56,189,248,0.18); }
+  .srs-btn strong { font-size: 14px; font-weight: 700; }
+  .srs-btn span { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .srs-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(9, 6, 26, 0.85); }
+  .srs-btn.rec { box-shadow: 0 0 0 2px var(--lime), 0 4px 16px rgba(102, 235, 60, 0.25); }
+  .srs-btn.q1:hover { border-color: var(--bad); background: rgba(244, 63, 94, 0.2); }
+  .srs-btn.q2:hover { border-color: var(--gold); background: rgba(245, 158, 11, 0.2); }
+  .srs-btn.q3:hover { border-color: var(--lime); background: rgba(102, 235, 60, 0.18); }
+  .srs-btn.q4:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.2); }
 
   /* Map */
   .map-wrap {
-    position: relative; width: 100%; height: 520px; background: #0a1529;
-    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    position: relative; width: 100%; height: 520px;
+    background: radial-gradient(circle at 50% 45%, #161136 0%, #0a071b 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: 15px; overflow: hidden;
     touch-action: none;
+    box-shadow: inset 0 0 40px rgba(4, 2, 16, 0.7);
   }
   @media (max-width: 700px) { .map-wrap { height: 390px; } }
   .map-wrap svg { width: 100%; height: 100%; display: block; cursor: grab; }
   .map-wrap svg:active { cursor: grabbing; }
   .country-path {
-    fill: #243656; stroke: #0f172a; stroke-width: 0.6; transition: fill 0.15s; cursor: pointer;
+    fill: #272052; stroke: #0c091d; stroke-width: 0.65;
+    transition: fill 0.14s ease; cursor: pointer;
   }
-  .country-path:hover { fill: #3b588c; }
-  .country-path.target-ok { fill: #22c55e !important; }
-  .country-path.target-wrong { fill: #ef4444 !important; }
-  .country-path.target-hint { fill: #f59e0b !important; }
+  .country-path:hover { fill: #43368a; }
+  .country-path.target-ok { fill: var(--lime) !important; }
+  .country-path.target-wrong { fill: var(--bad) !important; }
+  .country-path.target-hint { fill: var(--gold) !important; }
   .micro-dot {
-    fill: #38bdf8; stroke: #0f172a; stroke-width: 0.8; cursor: pointer; opacity: 0.9;
+    fill: var(--cyan); stroke: #0c091d; stroke-width: 0.85; cursor: pointer; opacity: 0.95;
   }
-  .micro-dot:hover { fill: #7dd3fc; }
-  .micro-dot.target-ok { fill: #22c55e !important; }
-  .micro-dot.target-wrong { fill: #ef4444 !important; }
-  .micro-dot.target-hint { fill: #f59e0b !important; }
+  .micro-dot:hover { fill: #bae6fd; }
+  .micro-dot.target-ok { fill: var(--lime) !important; }
+  .micro-dot.target-wrong { fill: var(--bad) !important; }
+  .micro-dot.target-hint { fill: var(--gold) !important; }
   .map-toolbar {
-    position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 5;
+    position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5;
+  }
+  .map-toolbar .btn {
+    width: 34px; height: 34px; padding: 0;
+    background: rgba(21, 16, 48, 0.92);
+    border-color: var(--border-strong);
   }
   .map-banner {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
-  .map-target-name { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .map-target-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 900;
+    font-size: clamp(22px, 3vw, 30px);
+    letter-spacing: -0.02em;
+    background: linear-gradient(180deg, #ffffff 15%, #7dd3fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
   /* Stats & Reference */
+  h2 {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
   .stats-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 11px; margin-bottom: 18px;
   }
   .stat-card {
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    background: rgba(27, 20, 62, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 15px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
-  .stat-lbl { font-size: 12px; color: var(--muted); }
+  .stat-val {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 27px; font-weight: 900;
+    margin-top: 6px;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .stat-lbl { font-size: 12.5px; color: var(--muted); font-weight: 500; }
   .chart-bars {
     display: flex; align-items: flex-end; gap: 10px; height: 150px; padding: 14px 8px 0;
   }
@@ -268,45 +622,103 @@
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end;
   }
   .chart-bar {
-    width: 100%; max-width: 44px; background: linear-gradient(180deg, var(--accent), var(--accent-2));
-    border-radius: 6px 6px 2px 2px; min-height: 4px; transition: height 0.25s;
+    width: 100%; max-width: 44px;
+    background: linear-gradient(180deg, var(--lime) 0%, #6366f1 100%);
+    border-radius: 7px 7px 2px 2px; min-height: 4px; transition: height 0.25s;
+    box-shadow: 0 4px 14px rgba(102, 235, 60, 0.22);
   }
-  .chart-num { font-size: 11px; font-weight: 700; color: var(--text); }
-  .chart-day { font-size: 11px; color: var(--muted); }
+  .chart-num { font-size: 12px; font-weight: 700; color: var(--text); }
+  .chart-day { font-size: 11.5px; color: var(--muted); font-weight: 500; }
 
   .ref-table-wrap { overflow-x: auto; margin-top: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
-  .ref-flag { width: 32px; height: 22px; object-fit: cover; border-radius: 3px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.03em; }
+  tbody tr:hover { background: rgba(124, 58, 237, 0.08); }
+  .ref-flag { width: 32px; height: 22px; object-fit: cover; border-radius: 4px; vertical-align: middle; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .srs-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+    vertical-align: middle; margin-right: 3px;
+  }
+  .srs-dot.new { background: #595280; }
+  .srs-dot.learn { background: var(--gold); box-shadow: 0 0 6px rgba(251, 191, 36, 0.55); }
+  .srs-dot.master { background: var(--lime); box-shadow: 0 0 6px rgba(102, 235, 60, 0.6); }
 
-  /* Modal */
+  /* Modals */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); z-index: 100;
+    position: fixed; inset: 0; background: rgba(6, 4, 18, 0.8);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 100;
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   .modal {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
-    width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 20px;
+    background: #151033;
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 22px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
   }
   .modal-head {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px;
   }
-  .modal-head h2 { margin: 0; font-size: 19px; }
+  .modal-head h2 {
+    margin: 0; font-size: 19px;
+    display: inline-flex; align-items: center; gap: 9px;
+  }
   .storage-box {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    background: rgba(12, 9, 30, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 13px; padding: 15px; margin-bottom: 12px;
   }
-  .storage-box h3 { margin: 0 0 6px; font-size: 15px; }
-  .storage-box p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .storage-box h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+  .storage-box p { margin: 0 0 11px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .auth-field { margin-bottom: 10px; }
+  .auth-field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  .auth-field input {
+    width: 100%; background: #19133c; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
+  }
+  .auth-field input:focus { border-color: var(--cyan); }
+  .auth-msg { font-size: 13px; margin-top: 10px; min-height: 18px; color: var(--cyan); }
+  .auth-msg.err { color: #fda4af; }
+  .auth-msg.ok { color: #86efac; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
   .toast {
-    position: fixed; bottom: 18px; right: 18px; z-index: 200;
-    background: #1e293b; border: 1px solid var(--accent); color: #fff;
-    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    position: fixed; bottom: 20px; right: 20px; z-index: 200;
+    background: #1b1440;
+    border: 1px solid rgba(102, 235, 60, 0.55);
+    color: #fff;
+    padding: 11px 16px; border-radius: 12px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
   }
 
-  /* Mobile-only UI enhancements (PC desktop version > 768px untouched) */
+  /* Arena Particles & Shake */
+  .arena-spark {
+    position: fixed;
+    width: 7px; height: 7px;
+    pointer-events: none;
+    z-index: 300;
+    border-radius: 1px;
+    animation: sparkFly 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes sparkFly {
+    0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rot)); }
+  }
+  @keyframes arenaShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    45% { transform: translateX(5px); }
+    70% { transform: translateX(-3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arena-spark, .opt-btn.wrong, .feedback.bad { animation: none !important; }
+  }
+
+  /* Mobile-only UI enhancements (PC desktop > 768px untouched) */
   @media (max-width: 768px) {
     .hide-mobile { display: none !important; }
 
@@ -316,83 +728,54 @@
       flex-wrap: nowrap;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      background: rgba(15, 23, 42, 0.98);
+      background: rgba(13, 9, 31, 0.98);
     }
-    .brand {
-      font-size: 15px;
-      gap: 6px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
+    .brand { gap: 7px; white-space: nowrap; flex-shrink: 0; }
+    .brand-mark { width: 29px; height: 29px; border-radius: 8px; }
+    .brand-name { font-size: 15.5px; }
     .brand-badge { display: none; }
-    .top-actions {
-      gap: 6px;
-      min-width: 0;
-      flex-shrink: 1;
-    }
+    .top-actions { gap: 6px; min-width: 0; flex-shrink: 1; }
     #storagePill { display: none; }
-    #syncPill {
-      padding: 4px 8px;
-      font-size: 11px;
-      gap: 5px;
-      white-space: nowrap;
-    }
+    #syncPill { padding: 4px 8px; font-size: 11px; gap: 5px; white-space: nowrap; }
     #syncPill .dot { width: 7px; height: 7px; }
     #openAccountBtn, #openStorageBtn {
-      padding: 6px 9px;
-      font-size: 11.5px;
-      border-radius: 9px;
-      white-space: nowrap;
+      padding: 6px 9px; font-size: 11.5px; border-radius: 9px; white-space: nowrap; gap: 5px;
     }
     #openAccountBtn {
-      max-width: 108px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: inline-block;
+      max-width: 112px; overflow: hidden; text-overflow: ellipsis;
     }
 
-    /* Native-style fixed bottom navigation bar on phones */
+    /* Fixed bottom navigation bar on phones */
     .nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 60;
-      background: rgba(15, 23, 42, 0.96);
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      background: rgba(13, 9, 31, 0.96);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
       flex-wrap: nowrap;
     }
     .nav-btn {
-      border: none;
+      background: transparent;
+      border: 1px solid transparent;
       border-radius: 10px;
       padding: 6px 2px;
       flex-direction: column;
       justify-content: center;
-      gap: 2px;
-      font-size: 10.5px;
-      font-weight: 600;
-      line-height: 1.15;
-      min-height: 48px;
+      gap: 3px;
+      font-size: 10.5px; font-weight: 600;
+      line-height: 1.15; min-height: 48px;
     }
-    .nav-btn .nav-ico {
-      font-size: 18px;
-      line-height: 1;
-    }
+    .nav-btn .sv-ico { width: 18px; height: 18px; }
     .nav-btn .nav-lbl {
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .nav-btn.active {
-      background: rgba(99, 102, 241, 0.24);
-      color: #e0e7ff;
+      background: rgba(124, 58, 237, 0.28);
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #f5f3ff;
+      box-shadow: none;
     }
 
     .container {
@@ -401,318 +784,197 @@
 
     /* Collapsible compact settings bar on mobile */
     .controls-bar {
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      border-radius: 12px;
-      gap: 0;
+      padding: 8px 10px; margin-bottom: 10px; border-radius: 13px; gap: 0;
     }
     .mobile-controls-summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
     }
     .mobile-filter-toggle {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg);
+      flex: 1; min-width: 0;
+      background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 11px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s;
+      border-radius: 10px; padding: 8px 11px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 600; color: var(--text);
+      cursor: pointer; text-align: left;
     }
-    .mobile-filter-toggle:active {
-      border-color: var(--accent);
-    }
+    .mobile-filter-toggle:active { border-color: var(--cyan); }
     .mft-left {
-      white-space: nowrap;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; flex-shrink: 0;
     }
     .mft-meta {
-      color: var(--muted);
-      font-weight: 500;
-      font-size: 11.5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex: 1;
+      color: var(--muted); font-weight: 500; font-size: 11.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
     }
     .mft-arrow {
-      color: var(--muted);
-      font-size: 12px;
-      transition: transform 0.18s ease;
-      flex-shrink: 0;
+      color: var(--muted); display: inline-flex; align-items: center;
+      transition: transform 0.18s ease; flex-shrink: 0;
     }
-    .controls-bar.mobile-open .mft-arrow {
-      transform: rotate(180deg);
-    }
+    .controls-bar.mobile-open .mft-arrow { transform: rotate(180deg); }
     .mobile-streak-pill {
-      padding: 7px 10px;
-      font-size: 12px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      padding: 7px 10px; font-size: 12px; white-space: nowrap; flex-shrink: 0;
     }
 
-    .controls-bar:not(.mobile-open) .control-group {
-      display: none;
-    }
+    .controls-bar:not(.mobile-open) .control-group { display: none; }
     .controls-bar.mobile-open .control-group:first-of-type {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      width: 100%;
-      margin-top: 10px;
-      padding-top: 10px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; width: 100%; margin-top: 10px; padding-top: 10px;
       border-top: 1px solid var(--border);
     }
     .controls-bar.mobile-open .control-group:first-of-type label {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 11.5px;
-      min-width: 0;
+      display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+      font-size: 12px; min-width: 0;
     }
     .controls-bar.mobile-open .control-group:first-of-type select {
-      width: 100%;
-      min-height: 40px;
-      font-size: 13.5px;
-      padding: 8px 10px;
+      width: 100%; min-height: 40px; font-size: 13.5px; padding: 8px 28px 8px 10px;
     }
     .controls-bar.mobile-open .limit-input-group {
-      display: flex;
-      width: 100%;
-      gap: 6px;
+      display: flex; width: 100%; gap: 6px;
     }
     .controls-bar.mobile-open #dailyNewLimit {
-      flex: 1;
-      width: auto;
-      min-height: 40px;
-      font-size: 15px;
+      flex: 1; width: auto; min-height: 40px; font-size: 15px;
     }
     .controls-bar.mobile-open #unlimitedNewBtn {
-      min-height: 40px;
-      min-width: 42px;
-      font-size: 15px;
+      min-height: 40px; min-width: 42px; font-size: 15px;
     }
     .controls-bar.mobile-open .control-group:last-of-type {
-      display: flex;
-      width: 100%;
-      margin-top: 10px;
+      display: flex; width: 100%; margin-top: 10px;
     }
     .controls-bar.mobile-open #voiceToggleBtn {
-      width: 100%;
-      min-height: 40px;
-      font-size: 13px;
+      width: 100%; min-height: 40px; font-size: 13px;
     }
-    .controls-bar .control-group:last-of-type .pill {
-      display: none;
-    }
+    .controls-bar .control-group:last-of-type .pill { display: none; }
 
     /* Card & Quiz mobile layout */
-    .card {
-      padding: 14px 12px;
-      border-radius: 14px;
-    }
-    .quiz-header {
-      margin-bottom: 10px;
-      gap: 6px;
-    }
+    .card { padding: 15px 12px; border-radius: 16px; }
+    .quiz-header { margin-bottom: 10px; gap: 6px; }
     .srs-counts { gap: 5px; }
-    .srs-tag {
-      font-size: 11px;
-      padding: 3px 8px;
-    }
-    #cardMeta, #mapCardMeta {
-      font-size: 11.5px;
-      width: 100%;
-    }
-    .prompt-box {
-      padding: 10px 4px 14px;
-    }
-    .prompt-label { font-size: 11.5px; }
+    .srs-tag { font-size: 11px; padding: 3px 8px; }
+    #cardMeta, #mapCardMeta { font-size: 11.5px; width: 100%; }
+    .prompt-box { padding: 10px 4px 16px; }
+    .prompt-label { font-size: 12px; }
     .prompt-title {
-      font-size: clamp(23px, 6.8vw, 31px);
-      margin: 6px 0 8px;
-      letter-spacing: -0.02em;
+      font-size: clamp(24px, 6.8vw, 33px);
+      margin: 8px 0 10px;
     }
     .flag-display {
-      min-width: 0;
-      width: 100%;
-      max-width: 250px;
-      min-height: 118px;
-      padding: 10px;
-      margin: 8px auto;
+      min-width: 0; width: 100%; max-width: 250px; min-height: 118px;
+      padding: 10px; margin: 8px auto;
     }
-    .flag-display img {
-      max-width: 100%;
-      max-height: 140px;
-    }
-    .options-grid {
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
+    .flag-display img { max-width: 100%; max-height: 140px; }
+    .options-grid { grid-template-columns: 1fr; gap: 9px; }
     .opt-btn {
-      min-height: 48px;
-      padding: 12px 14px;
-      font-size: 15px;
-      border-radius: 12px;
-      justify-content: center;
-      text-align: center;
+      min-height: 48px; padding: 12px 14px; font-size: 15px;
+      border-radius: 12px; justify-content: center; text-align: center;
     }
     .opt-btn:hover:not(:disabled) { transform: none; }
     .opt-btn:active:not(:disabled) { transform: scale(0.985); }
     .opt-num { display: none; }
 
-    .type-box {
-      flex-direction: column;
-      gap: 8px;
-    }
-    .type-box input {
-      width: 100%;
-      font-size: 16px;
-      min-height: 46px;
-      border-radius: 11px;
-    }
-    .type-box button {
-      width: 100%;
-      min-height: 46px;
-      font-size: 15px;
-      border-radius: 11px;
-    }
+    .type-box { flex-direction: column; gap: 8px; }
+    .type-box input { width: 100%; font-size: 16px; min-height: 46px; }
+    .type-box button { width: 100%; min-height: 46px; font-size: 15px; }
 
-    .feedback {
-      margin-top: 12px;
-      padding: 12px;
-    }
-    .feedback-title { font-size: 15px; }
+    .feedback { margin-top: 12px; padding: 12px; }
+    .feedback-title { font-size: 15.5px; }
     .feedback-sub { font-size: 12.5px; }
 
-    .srs-bar {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .srs-btn {
-      min-height: 52px;
-      padding: 10px 8px;
-      border-radius: 12px;
-    }
-    .srs-btn:active { transform: scale(0.98); }
-    .srs-btn.q1 { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); }
-    .srs-btn.q2 { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
-    .srs-btn.q3 { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
-    .srs-btn.q4 { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1); }
+    .srs-bar { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .srs-btn { min-height: 52px; padding: 10px 8px; border-radius: 12px; }
+    .srs-btn.q1 { border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.12); }
+    .srs-btn.q2 { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); }
+    .srs-btn.q3 { border-color: rgba(102, 235, 60, 0.45); background: rgba(102, 235, 60, 0.12); }
+    .srs-btn.q4 { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
 
     /* Map mobile layout */
-    .map-banner {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .map-target-name { font-size: 21px; }
-    .map-banner .btn-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .map-banner .btn-row .btn {
-      padding: 8px 6px;
-      font-size: 11.5px;
-      min-height: 38px;
-    }
-    .map-wrap {
-      height: 50vh;
-      min-height: 310px;
-      max-height: 430px;
-    }
-    .map-toolbar .btn {
-      width: 38px;
-      height: 38px;
-      padding: 0;
-      font-size: 16px;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.92);
-    }
+    .map-banner { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+    .map-target-name { font-size: 22px; }
+    .map-banner .btn-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .map-banner .btn-row .btn { padding: 8px 6px; font-size: 11.5px; min-height: 38px; gap: 4px; }
+    .map-wrap { height: 50vh; min-height: 310px; max-height: 430px; }
+    .map-toolbar .btn { width: 38px; height: 38px; }
 
     /* Stats & Reference mobile layout */
-    .stats-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .stat-card { padding: 11px 12px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-card { padding: 12px; }
     .stat-val { font-size: 22px; }
-    #refView > div:first-child {
-      flex-direction: column;
-      align-items: stretch !important;
-    }
-    #refView > div:first-child > div {
-      width: 100%;
-    }
-    #refSearch, #refRegion {
-      width: 100%;
-      min-height: 40px;
-      font-size: 15px;
-    }
+    #refView > div:first-child { flex-direction: column; align-items: stretch !important; }
+    #refView > div:first-child > div { width: 100%; }
+    #refSearch, #refRegion { width: 100%; min-height: 40px; font-size: 15px; }
     table { font-size: 12px; }
     th, td { padding: 8px 6px; }
 
     /* Bottom-sheet modals & centered toast on mobile */
-    .modal-bg {
-      align-items: flex-end;
-      padding: 0;
-    }
+    .modal-bg { align-items: flex-end; padding: 0; }
     .modal {
-      border-radius: 20px 20px 0 0;
-      max-height: 88vh;
+      border-radius: 20px 20px 0 0; max-height: 88vh;
       padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
     }
-    .auth-field input {
-      font-size: 16px;
-      min-height: 44px;
-    }
+    .auth-field input { font-size: 16px; min-height: 44px; }
     .toast {
       bottom: calc(74px + env(safe-area-inset-bottom));
-      left: 50%;
-      right: auto;
-      transform: translateX(-50%);
-      max-width: calc(100vw - 24px);
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      left: 50%; right: auto; transform: translateX(-50%);
+      max-width: calc(100vw - 24px); text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
   }
 </style>
 </head>
 <body>
 
+<div class="arena-bg" aria-hidden="true">
+  <svg class="arena-contours" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#c4b5fd" stroke-width="1">
+    <path d="M-80 210 C 160 120, 320 340, 610 240 S 1020 90, 1520 260" />
+    <path d="M-80 310 C 210 210, 380 430, 670 320 S 1090 190, 1520 370" />
+    <path d="M-80 490 C 180 420, 410 620, 740 500 S 1140 390, 1520 540" />
+    <path d="M-80 680 C 260 570, 520 790, 860 660 S 1200 580, 1520 720" />
+    <circle cx="240" cy="240" r="140" stroke-dasharray="4 8" />
+    <circle cx="1180" cy="640" r="190" stroke-dasharray="4 8" />
+  </svg>
+</div>
+
 <header class="topbar">
   <div class="brand">
-    <span>🌍 ГеоМастер</span>
+    <span class="brand-mark" aria-hidden="true">
+      <svg class="sv-ico lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+    </span>
+    <span class="brand-name">ГеоМастер</span>
     <span class="brand-badge">195 стран · SRS</span>
   </div>
   <nav class="nav" id="mainNav">
-    <button class="nav-btn active" data-tab="capital"><span class="nav-ico">🏛</span><span class="nav-lbl">Столицы</span></button>
-    <button class="nav-btn" data-tab="flag"><span class="nav-ico">🚩</span><span class="nav-lbl">Флаги</span></button>
-    <button class="nav-btn" data-tab="map"><span class="nav-ico">🗺</span><span class="nav-lbl">Карта</span></button>
-    <button class="nav-btn" data-tab="stats"><span class="nav-ico">📊</span><span class="nav-lbl">Прогресс<span class="hide-mobile"> и SRS</span></span></button>
-    <button class="nav-btn" data-tab="ref"><span class="nav-ico">📚</span><span class="nav-lbl">Справочник</span></button>
+    <button class="nav-btn active" data-tab="capital">
+      <span class="nav-ico"><svg class="sv-ico" viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M2 18h20"/><path d="M3 10l9-6 9 6"/></svg></span>
+      <span class="nav-lbl">Столицы</span>
+    </button>
+    <button class="nav-btn" data-tab="flag">
+      <span class="nav-ico"><svg class="sv-ico" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h14l-3 5 3 5H5"/></svg></span>
+      <span class="nav-lbl">Флаги</span>
+    </button>
+    <button class="nav-btn" data-tab="map">
+      <span class="nav-ico"><svg class="sv-ico" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/><path d="M9 3v15"/><path d="M15 6v15"/></svg></span>
+      <span class="nav-lbl">Карта</span>
+    </button>
+    <button class="nav-btn" data-tab="stats">
+      <span class="nav-ico"><svg class="sv-ico" viewBox="0 0 24 24"><path d="M4 20V12"/><path d="M10 20V8"/><path d="M16 20V4"/><path d="M22 20H2"/></svg></span>
+      <span class="nav-lbl">Прогресс<span class="hide-mobile"> и SRS</span></span>
+    </button>
+    <button class="nav-btn" data-tab="ref">
+      <span class="nav-ico"><svg class="sv-ico" viewBox="0 0 24 24"><path d="M4 5h6a3 3 0 0 1 3 3v12H7a3 3 0 0 0-3 3V5z"/><path d="M20 5h-6a3 3 0 0 0-3 3v12h6a3 3 0 0 1 3 3V5z"/></svg></span>
+      <span class="nav-lbl">Справочник</span>
+    </button>
   </nav>
   <div class="top-actions">
     <span class="pill" id="syncPill" title="Статус облачной синхронизации"><span class="dot offline" id="syncDot"></span><span id="syncLabel">Локально</span></span>
-    <button class="btn btn-sm" id="openAccountBtn">👤 Кабинет</button>
+    <button class="btn btn-sm" id="openAccountBtn">
+      <svg class="sv-ico sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+      <span id="accountBtnText">Кабинет</span>
+    </button>
     <span class="pill" id="storagePill" title="Текущее хранилище памяти"><span class="dot"></span><span id="storageLabel">IndexedDB</span></span>
-    <button class="btn btn-primary btn-sm" id="openStorageBtn">💾 Память<span class="hide-mobile"> / Приложение</span></button>
+    <button class="btn btn-violet btn-sm" id="openStorageBtn">
+      <svg class="sv-ico sm" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+      <span>Память<span class="hide-mobile"> / Приложение</span></span>
+    </button>
   </div>
 </header>
 
@@ -721,21 +983,27 @@
   <section class="controls-bar" id="quizControls">
     <div class="mobile-controls-summary" id="mobileControlsSummary">
       <button type="button" class="mobile-filter-toggle" id="mobileFilterToggle" aria-expanded="false">
-        <span class="mft-left">⚙️ Настройки</span>
+        <span class="mft-left">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 17h16"/><rect x="7" y="4" width="4" height="6"/><rect x="13" y="14" width="4" height="6"/></svg>
+          Настройки
+        </span>
         <span class="mft-meta" id="mobileControlsMeta">Anki · Весь мир · 20/д</span>
-        <span class="mft-arrow">▾</span>
+        <span class="mft-arrow"><svg class="sv-ico sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
       </button>
-      <span class="pill mobile-streak-pill">🔥 <strong id="mobileStreakVal">0</strong></span>
+      <span class="pill streak-pill mobile-streak-pill">
+        <svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>
+        <strong id="mobileStreakVal">0</strong>
+      </span>
     </div>
     <div class="control-group">
-      <label id="sessionModeWrap">Режим:
+      <label id="sessionModeWrap">Режим
         <select id="sessionMode">
           <option value="srs">Anki (SRS — интервалы)</option>
           <option value="free">Свободная тренировка</option>
           <option value="mistakes">Только ошибки</option>
         </select>
       </label>
-      <label>Регион:
+      <label>Регион
         <select id="regionFilter">
           <option value="ALL">Весь мир (195)</option>
           <option value="Европа">Европа</option>
@@ -746,13 +1014,13 @@
           <option value="Океания">Океания</option>
         </select>
       </label>
-      <label id="inputModeWrap">Ответ:
+      <label id="inputModeWrap">Ответ
         <select id="inputMode">
           <option value="choice">4 варианта</option>
           <option value="type">Ввод с клавиатуры</option>
         </select>
       </label>
-      <label id="newLimitWrap">Новых/день:
+      <label id="newLimitWrap">Новых/день
         <span class="limit-input-group">
           <input type="number" id="dailyNewLimit" min="0" max="999" step="1" value="20" inputmode="numeric" title="Введите число новых карточек в день (0–195)" />
           <button type="button" class="btn btn-sm" id="unlimitedNewBtn" title="Изучать все доступные карточки (195)">∞</button>
@@ -760,8 +1028,11 @@
       </label>
     </div>
     <div class="control-group">
-      <button class="btn btn-sm" id="voiceToggleBtn" title="Озвучка названия страны">🔇 Озвучка: ВЫКЛ</button>
-      <span class="pill">🔥 Серия: <strong id="streakVal">0</strong></span>
+      <button class="btn btn-sm" id="voiceToggleBtn" title="Озвучка названия страны"></button>
+      <span class="pill streak-pill">
+        <svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>
+        Серия: <strong id="streakVal">0</strong>
+      </span>
     </div>
   </section>
 
@@ -788,16 +1059,31 @@
         <div class="map-target-name" id="mapTargetName">—</div>
       </div>
       <div class="btn-row">
-        <button class="btn btn-sm" id="mapSpeakBtn">🔊 Озвучить</button>
-        <button class="btn btn-sm" id="mapHintBtn">💡 Подсказка</button>
-        <button class="btn btn-sm" id="mapGiveUpBtn">👁 Показать ответ</button>
+        <button class="btn btn-sm" id="mapSpeakBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15 9l2 3-2 3"/><path d="M19 6l3 6-3 6"/></svg>
+          <span>Озвучить</span>
+        </button>
+        <button class="btn btn-sm" id="mapHintBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>
+          <span>Подсказка</span>
+        </button>
+        <button class="btn btn-sm" id="mapGiveUpBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="2 12 7 6 17 6 22 12 17 18 7 18 2 12"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Показать ответ</span>
+        </button>
       </div>
     </div>
     <div class="map-wrap" id="mapWrap">
       <div class="map-toolbar">
-        <button class="btn btn-sm" id="zoomInBtn" title="Приблизить">＋</button>
-        <button class="btn btn-sm" id="zoomOutBtn" title="Отдалить">－</button>
-        <button class="btn btn-sm" id="zoomResetBtn" title="Сбросить масштаб">⟲</button>
+        <button class="btn btn-sm" id="zoomInBtn" title="Приблизить">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </button>
+        <button class="btn btn-sm" id="zoomOutBtn" title="Отдалить">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <button class="btn btn-sm" id="zoomResetBtn" title="Сбросить масштаб">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><polyline points="3 4 3 10 9 10"/><path d="M3.5 10A9 9 0 1 1 5.6 18.4"/></svg>
+        </button>
       </div>
       <svg id="worldSvg"></svg>
     </div>
@@ -855,16 +1141,27 @@
 <div class="modal-bg hidden" id="storageModal">
   <div class="modal">
     <div class="modal-head">
-      <h2>💾 Память (.geomaster) и Приложение</h2>
-      <button class="btn btn-sm" id="closeStorageBtn">✕</button>
+      <h2>
+        <svg class="sv-ico lg" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        Память (.geomaster) и Приложение
+      </h2>
+      <button class="btn btn-sm" id="closeStorageBtn" aria-label="Закрыть">
+        <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+      </button>
     </div>
 
     <div class="storage-box">
       <h3>Текущее хранилище</h3>
       <p id="storageStatusText">Данные автоматически сохраняются в IndexedDB и localStorage.</p>
       <div class="btn-row">
-        <button class="btn btn-primary btn-sm" id="bindFileBtn">📂 Создать / привязать progress.geomaster</button>
-        <button class="btn btn-sm hidden" id="openNativeFolderBtn">📁 Открыть папку с файлом памяти</button>
+        <button class="btn btn-primary btn-sm" id="bindFileBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>
+          Создать / привязать progress.geomaster
+        </button>
+        <button class="btn btn-sm hidden" id="openNativeFolderBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3V6z"/></svg>
+          Открыть папку с файлом памяти
+        </button>
       </div>
     </div>
 
@@ -872,10 +1169,19 @@
       <h3>Перенос прогресса и экспорт в Anki</h3>
       <p>Вы можете сохранить файл <code>progress.geomaster</code> для резервной копии или переноса между Mac, Windows и Android, либо выгрузить карточки в CSV для Anki (2 поля: Front и Back с HTML).</p>
       <div class="btn-row">
-        <button class="btn btn-sm" id="exportGeomasterBtn">⬇ Скачать progress.geomaster</button>
-        <button class="btn btn-sm" id="importGeomasterBtn">⬆ Загрузить progress.geomaster</button>
+        <button class="btn btn-sm" id="exportGeomasterBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M12 4v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/></svg>
+          Скачать progress.geomaster
+        </button>
+        <button class="btn btn-sm" id="importGeomasterBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg>
+          Загрузить progress.geomaster
+        </button>
         <input type="file" id="importFileInput" accept=".geomaster,.json" class="hidden" />
-        <button class="btn btn-sm" id="exportAnkiBtn">🃏 Экспорт в Anki (.csv)</button>
+        <button class="btn btn-sm" id="exportAnkiBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="16"/><path d="M7 5V2h14v16h-4"/></svg>
+          Экспорт в Anki (.csv)
+        </button>
       </div>
     </div>
 
@@ -883,8 +1189,14 @@
       <h3>Скачать автономную копию HTML</h3>
       <p>Сохраняет текущий файл приложения как <code>index.html</code> (готовый для папки <code>www/</code> при сборке <code>.dmg</code>, <code>.exe</code> или <code>.apk</code>).</p>
       <div class="btn-row">
-        <button class="btn btn-sm" id="downloadSelfBtn">⬇ Скачать index.html</button>
-        <button class="btn btn-bad btn-sm" id="resetProgressBtn">🗑 Сбросить весь прогресс</button>
+        <button class="btn btn-sm" id="downloadSelfBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M12 4v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/></svg>
+          Скачать index.html
+        </button>
+        <button class="btn btn-bad btn-sm" id="resetProgressBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V3h8v3"/><path d="M6 6l1 15h10l1-15"/></svg>
+          Сбросить весь прогресс
+        </button>
       </div>
     </div>
   </div>
@@ -894,8 +1206,13 @@
 <div class="modal-bg hidden" id="accountModal">
   <div class="modal">
     <div class="modal-head">
-      <h2>👤 Личный кабинет и синхронизация</h2>
-      <button class="btn btn-sm" id="closeAccountBtn">✕</button>
+      <h2>
+        <svg class="sv-ico lg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+        Личный кабинет и синхронизация
+      </h2>
+      <button class="btn btn-sm" id="closeAccountBtn" aria-label="Закрыть">
+        <svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+      </button>
     </div>
 
     <div id="authLoggedOutBox" class="storage-box">
@@ -912,7 +1229,7 @@
         </div>
         <div class="btn-row" style="margin-top:12px;">
           <button type="submit" class="btn btn-primary btn-sm" id="authLoginBtn">Войти</button>
-          <button type="button" class="btn btn-ok btn-sm" id="authRegisterBtn">Создать аккаунт</button>
+          <button type="button" class="btn btn-violet btn-sm" id="authRegisterBtn">Создать аккаунт</button>
           <button type="button" class="btn btn-sm" id="authResetBtn">Сбросить пароль</button>
         </div>
       </form>
@@ -924,7 +1241,10 @@
       <p>Вы вошли как: <strong id="accountEmailLabel">—</strong></p>
       <p id="cloudStatusDetail">Облачная синхронизация активна. Все ответы сохраняются локально и автоматически синхронизируются с облаком.</p>
       <div class="btn-row">
-        <button class="btn btn-ok btn-sm" id="forceSyncBtn">🔄 Синхронизировать сейчас</button>
+        <button class="btn btn-primary btn-sm" id="forceSyncBtn">
+          <svg class="sv-ico sm" viewBox="0 0 24 24"><polyline points="20 4 20 10 14 10"/><path d="M19.5 10A8 8 0 1 0 18 17.5"/></svg>
+          Синхронизировать сейчас
+        </button>
         <button class="btn btn-bad btn-sm" id="signOutBtn">Выйти из аккаунта</button>
       </div>
       <div class="auth-msg" id="cloudMsg"></div>
@@ -937,17 +1257,29 @@
 <script>
 const COUNTRIES = [{"code": "al", "num": "008", "name": "Албания", "capital": "Тирана", "region": "Европа", "lon": 20.17, "lat": 41.15, "small": false, "altNames": [], "altCapitals": []}, {"code": "ad", "num": "020", "name": "Андорра", "capital": "Андорра-ла-Велья", "region": "Европа", "lon": 1.52, "lat": 42.51, "small": true, "altNames": [], "altCapitals": ["Андорра ла Велья"]}, {"code": "at", "num": "040", "name": "Австрия", "capital": "Вена", "region": "Европа", "lon": 14.55, "lat": 47.52, "small": false, "altNames": [], "altCapitals": []}, {"code": "by", "num": "112", "name": "Беларусь", "capital": "Минск", "region": "Европа", "lon": 27.95, "lat": 53.71, "small": false, "altNames": ["Белоруссия"], "altCapitals": []}, {"code": "be", "num": "056", "name": "Бельгия", "capital": "Брюссель", "region": "Европа", "lon": 4.47, "lat": 50.5, "small": false, "altNames": [], "altCapitals": []}, {"code": "ba", "num": "070", "name": "Босния и Герцеговина", "capital": "Сараево", "region": "Европа", "lon": 17.68, "lat": 43.92, "small": false, "altNames": ["Босния"], "altCapitals": []}, {"code": "bg", "num": "100", "name": "Болгария", "capital": "София", "region": "Европа", "lon": 25.49, "lat": 42.73, "small": false, "altNames": [], "altCapitals": []}, {"code": "hr", "num": "191", "name": "Хорватия", "capital": "Загреб", "region": "Европа", "lon": 15.2, "lat": 45.1, "small": false, "altNames": [], "altCapitals": []}, {"code": "cy", "num": "196", "name": "Кипр", "capital": "Никосия", "region": "Европа", "lon": 33.43, "lat": 35.13, "small": true, "altNames": [], "altCapitals": []}, {"code": "cz", "num": "203", "name": "Чехия", "capital": "Прага", "region": "Европа", "lon": 15.47, "lat": 49.82, "small": false, "altNames": ["Чешская Республика"], "altCapitals": []}, {"code": "dk", "num": "208", "name": "Дания", "capital": "Копенгаген", "region": "Европа", "lon": 9.5, "lat": 56.26, "small": false, "altNames": [], "altCapitals": []}, {"code": "ee", "num": "233", "name": "Эстония", "capital": "Таллин", "region": "Европа", "lon": 25.01, "lat": 58.6, "small": false, "altNames": [], "altCapitals": ["Таллинн"]}, {"code": "fi", "num": "246", "name": "Финляндия", "capital": "Хельсинки", "region": "Европа", "lon": 25.75, "lat": 61.92, "small": false, "altNames": [], "altCapitals": []}, {"code": "fr", "num": "250", "name": "Франция", "capital": "Париж", "region": "Европа", "lon": 2.21, "lat": 46.23, "small": false, "altNames": [], "altCapitals": []}, {"code": "de", "num": "276", "name": "Германия", "capital": "Берлин", "region": "Европа", "lon": 10.45, "lat": 51.17, "small": false, "altNames": ["ФРГ"], "altCapitals": []}, {"code": "gr", "num": "300", "name": "Греция", "capital": "Афины", "region": "Европа", "lon": 21.82, "lat": 39.07, "small": false, "altNames": [], "altCapitals": []}, {"code": "hu", "num": "348", "name": "Венгрия", "capital": "Будапешт", "region": "Европа", "lon": 19.5, "lat": 47.16, "small": false, "altNames": [], "altCapitals": []}, {"code": "is", "num": "352", "name": "Исландия", "capital": "Рейкьявик", "region": "Европа", "lon": -19.02, "lat": 64.96, "small": false, "altNames": [], "altCapitals": []}, {"code": "ie", "num": "372", "name": "Ирландия", "capital": "Дублин", "region": "Европа", "lon": -8.24, "lat": 53.41, "small": false, "altNames": [], "altCapitals": []}, {"code": "it", "num": "380", "name": "Италия", "capital": "Рим", "region": "Европа", "lon": 12.57, "lat": 41.87, "small": false, "altNames": [], "altCapitals": []}, {"code": "lv", "num": "428", "name": "Латвия", "capital": "Рига", "region": "Европа", "lon": 24.6, "lat": 56.88, "small": false, "altNames": [], "altCapitals": []}, {"code": "li", "num": "438", "name": "Лихтенштейн", "capital": "Вадуц", "region": "Европа", "lon": 9.55, "lat": 47.17, "small": true, "altNames": [], "altCapitals": []}, {"code": "lt", "num": "440", "name": "Литва", "capital": "Вильнюс", "region": "Европа", "lon": 23.88, "lat": 55.17, "small": false, "altNames": [], "altCapitals": []}, {"code": "lu", "num": "442", "name": "Люксембург", "capital": "Люксембург", "region": "Европа", "lon": 6.13, "lat": 49.82, "small": true, "altNames": [], "altCapitals": []}, {"code": "mt", "num": "470", "name": "Мальта", "capital": "Валлетта", "region": "Европа", "lon": 14.38, "lat": 35.94, "small": true, "altNames": [], "altCapitals": ["Валетта"]}, {"code": "md", "num": "498", "name": "Молдова", "capital": "Кишинёв", "region": "Европа", "lon": 28.37, "lat": 47.41, "small": false, "altNames": ["Молдавия"], "altCapitals": ["Кишинев"]}, {"code": "mc", "num": "492", "name": "Монако", "capital": "Монако", "region": "Европа", "lon": 7.42, "lat": 43.74, "small": true, "altNames": [], "altCapitals": []}, {"code": "me", "num": "499", "name": "Черногория", "capital": "Подгорица", "region": "Европа", "lon": 19.37, "lat": 42.71, "small": true, "altNames": [], "altCapitals": []}, {"code": "nl", "num": "528", "name": "Нидерланды", "capital": "Амстердам", "region": "Европа", "lon": 5.29, "lat": 52.13, "small": false, "altNames": ["Голландия"], "altCapitals": []}, {"code": "mk", "num": "807", "name": "Северная Македония", "capital": "Скопье", "region": "Европа", "lon": 21.75, "lat": 41.61, "small": false, "altNames": ["Македония"], "altCapitals": []}, {"code": "no", "num": "578", "name": "Норвегия", "capital": "Осло", "region": "Европа", "lon": 8.47, "lat": 60.47, "small": false, "altNames": [], "altCapitals": []}, {"code": "pl", "num": "616", "name": "Польша", "capital": "Варшава", "region": "Европа", "lon": 19.15, "lat": 51.92, "small": false, "altNames": [], "altCapitals": []}, {"code": "pt", "num": "620", "name": "Португалия", "capital": "Лиссабон", "region": "Европа", "lon": -8.22, "lat": 39.4, "small": false, "altNames": [], "altCapitals": []}, {"code": "ro", "num": "642", "name": "Румыния", "capital": "Бухарест", "region": "Европа", "lon": 24.97, "lat": 45.94, "small": false, "altNames": [], "altCapitals": []}, {"code": "ru", "num": "643", "name": "Россия", "capital": "Москва", "region": "Европа", "lon": 95.0, "lat": 61.52, "small": false, "altNames": ["Российская Федерация", "РФ"], "altCapitals": []}, {"code": "sm", "num": "674", "name": "Сан-Марино", "capital": "Сан-Марино", "region": "Европа", "lon": 12.46, "lat": 43.94, "small": true, "altNames": ["Сан Марино"], "altCapitals": ["Сан Марино"]}, {"code": "rs", "num": "688", "name": "Сербия", "capital": "Белград", "region": "Европа", "lon": 21.01, "lat": 44.02, "small": false, "altNames": [], "altCapitals": []}, {"code": "sk", "num": "703", "name": "Словакия", "capital": "Братислава", "region": "Европа", "lon": 19.7, "lat": 48.67, "small": false, "altNames": [], "altCapitals": []}, {"code": "si", "num": "705", "name": "Словения", "capital": "Любляна", "region": "Европа", "lon": 15.0, "lat": 46.15, "small": false, "altNames": [], "altCapitals": []}, {"code": "es", "num": "724", "name": "Испания", "capital": "Мадрид", "region": "Европа", "lon": -3.75, "lat": 40.46, "small": false, "altNames": [], "altCapitals": []}, {"code": "se", "num": "752", "name": "Швеция", "capital": "Стокгольм", "region": "Европа", "lon": 18.64, "lat": 60.13, "small": false, "altNames": [], "altCapitals": []}, {"code": "ch", "num": "756", "name": "Швейцария", "capital": "Берн", "region": "Европа", "lon": 8.23, "lat": 46.82, "small": false, "altNames": [], "altCapitals": []}, {"code": "ua", "num": "804", "name": "Украина", "capital": "Киев", "region": "Европа", "lon": 31.17, "lat": 48.38, "small": false, "altNames": [], "altCapitals": []}, {"code": "gb", "num": "826", "name": "Великобритания", "capital": "Лондон", "region": "Европа", "lon": -3.44, "lat": 55.38, "small": false, "altNames": ["Соединённое Королевство", "Соединенное Королевство", "Англия", "Британия"], "altCapitals": []}, {"code": "va", "num": "336", "name": "Ватикан", "capital": "Ватикан", "region": "Европа", "lon": 12.45, "lat": 41.9, "small": true, "altNames": ["Святой Престол"], "altCapitals": []}, {"code": "af", "num": "004", "name": "Афганистан", "capital": "Кабул", "region": "Азия", "lon": 67.71, "lat": 33.94, "small": false, "altNames": [], "altCapitals": []}, {"code": "am", "num": "051", "name": "Армения", "capital": "Ереван", "region": "Азия", "lon": 45.04, "lat": 40.07, "small": false, "altNames": [], "altCapitals": []}, {"code": "az", "num": "031", "name": "Азербайджан", "capital": "Баку", "region": "Азия", "lon": 47.58, "lat": 40.14, "small": false, "altNames": [], "altCapitals": []}, {"code": "bh", "num": "048", "name": "Бахрейн", "capital": "Манама", "region": "Азия", "lon": 50.56, "lat": 26.07, "small": true, "altNames": [], "altCapitals": []}, {"code": "bd", "num": "050", "name": "Бангладеш", "capital": "Дакка", "region": "Азия", "lon": 90.36, "lat": 23.68, "small": false, "altNames": [], "altCapitals": []}, {"code": "bt", "num": "064", "name": "Бутан", "capital": "Тхимпху", "region": "Азия", "lon": 90.43, "lat": 27.51, "small": false, "altNames": [], "altCapitals": []}, {"code": "bn", "num": "096", "name": "Бруней", "capital": "Бандар-Сери-Бегаван", "region": "Азия", "lon": 114.73, "lat": 4.54, "small": true, "altNames": [], "altCapitals": ["Бандар Сери Бегаван"]}, {"code": "kh", "num": "116", "name": "Камбоджа", "capital": "Пномпень", "region": "Азия", "lon": 104.99, "lat": 12.57, "small": false, "altNames": [], "altCapitals": []}, {"code": "cn", "num": "156", "name": "Китай", "capital": "Пекин", "region": "Азия", "lon": 104.2, "lat": 35.86, "small": false, "altNames": ["КНР"], "altCapitals": []}, {"code": "ge", "num": "268", "name": "Грузия", "capital": "Тбилиси", "region": "Азия", "lon": 43.36, "lat": 42.32, "small": false, "altNames": [], "altCapitals": []}, {"code": "in", "num": "356", "name": "Индия", "capital": "Нью-Дели", "region": "Азия", "lon": 78.96, "lat": 20.59, "small": false, "altNames": [], "altCapitals": ["Дели", "Нью Дели"]}, {"code": "id", "num": "360", "name": "Индонезия", "capital": "Джакарта", "region": "Азия", "lon": 113.92, "lat": -0.79, "small": false, "altNames": [], "altCapitals": ["Нусантара"]}, {"code": "ir", "num": "364", "name": "Иран", "capital": "Тегеран", "region": "Азия", "lon": 53.69, "lat": 32.43, "small": false, "altNames": [], "altCapitals": []}, {"code": "iq", "num": "368", "name": "Ирак", "capital": "Багдад", "region": "Азия", "lon": 43.68, "lat": 33.22, "small": false, "altNames": [], "altCapitals": []}, {"code": "il", "num": "376", "name": "Израиль", "capital": "Иерусалим", "region": "Азия", "lon": 34.85, "lat": 31.05, "small": false, "altNames": [], "altCapitals": ["Тель-Авив"]}, {"code": "jp", "num": "392", "name": "Япония", "capital": "Токио", "region": "Азия", "lon": 138.25, "lat": 36.2, "small": false, "altNames": [], "altCapitals": []}, {"code": "jo", "num": "400", "name": "Иордания", "capital": "Амман", "region": "Азия", "lon": 36.24, "lat": 30.59, "small": false, "altNames": [], "altCapitals": []}, {"code": "kz", "num": "398", "name": "Казахстан", "capital": "Астана", "region": "Азия", "lon": 66.92, "lat": 48.02, "small": false, "altNames": [], "altCapitals": ["Нур-Султан"]}, {"code": "kw", "num": "414", "name": "Кувейт", "capital": "Эль-Кувейт", "region": "Азия", "lon": 47.48, "lat": 29.31, "small": true, "altNames": [], "altCapitals": ["Кувейт", "Эль Кувейт"]}, {"code": "kg", "num": "417", "name": "Кыргызстан", "capital": "Бишкек", "region": "Азия", "lon": 74.77, "lat": 41.2, "small": false, "altNames": ["Киргизия"], "altCapitals": []}, {"code": "la", "num": "418", "name": "Лаос", "capital": "Вьентьян", "region": "Азия", "lon": 102.5, "lat": 19.86, "small": false, "altNames": [], "altCapitals": []}, {"code": "lb", "num": "422", "name": "Ливан", "capital": "Бейрут", "region": "Азия", "lon": 35.86, "lat": 33.85, "small": true, "altNames": [], "altCapitals": []}, {"code": "my", "num": "458", "name": "Малайзия", "capital": "Куала-Лумпур", "region": "Азия", "lon": 101.98, "lat": 4.21, "small": false, "altNames": [], "altCapitals": ["Куала Лумпур"]}, {"code": "mv", "num": "462", "name": "Мальдивы", "capital": "Мале", "region": "Азия", "lon": 73.22, "lat": 3.2, "small": true, "altNames": ["Мальдивская Республика"], "altCapitals": []}, {"code": "mn", "num": "496", "name": "Монголия", "capital": "Улан-Батор", "region": "Азия", "lon": 103.85, "lat": 46.86, "small": false, "altNames": [], "altCapitals": ["Улан Батор"]}, {"code": "mm", "num": "104", "name": "Мьянма", "capital": "Нейпьидо", "region": "Азия", "lon": 95.96, "lat": 21.92, "small": false, "altNames": ["Бирма"], "altCapitals": []}, {"code": "np", "num": "524", "name": "Непал", "capital": "Катманду", "region": "Азия", "lon": 84.12, "lat": 28.39, "small": false, "altNames": [], "altCapitals": []}, {"code": "kp", "num": "408", "name": "КНДР", "capital": "Пхеньян", "region": "Азия", "lon": 127.51, "lat": 40.34, "small": false, "altNames": ["Северная Корея"], "altCapitals": []}, {"code": "om", "num": "512", "name": "Оман", "capital": "Маскат", "region": "Азия", "lon": 55.98, "lat": 21.47, "small": false, "altNames": [], "altCapitals": []}, {"code": "pk", "num": "586", "name": "Пакистан", "capital": "Исламабад", "region": "Азия", "lon": 69.35, "lat": 30.38, "small": false, "altNames": [], "altCapitals": []}, {"code": "ps", "num": "275", "name": "Палестина", "capital": "Восточный Иерусалим", "region": "Азия", "lon": 35.23, "lat": 31.95, "small": true, "altNames": [], "altCapitals": ["Иерусалим", "Рамалла"]}, {"code": "ph", "num": "608", "name": "Филиппины", "capital": "Манила", "region": "Азия", "lon": 121.77, "lat": 12.88, "small": false, "altNames": [], "altCapitals": []}, {"code": "qa", "num": "634", "name": "Катар", "capital": "Доха", "region": "Азия", "lon": 51.18, "lat": 25.35, "small": true, "altNames": [], "altCapitals": []}, {"code": "sa", "num": "682", "name": "Саудовская Аравия", "capital": "Эр-Рияд", "region": "Азия", "lon": 45.08, "lat": 23.89, "small": false, "altNames": [], "altCapitals": ["Эр Рияд"]}, {"code": "sg", "num": "702", "name": "Сингапур", "capital": "Сингапур", "region": "Азия", "lon": 103.82, "lat": 1.35, "small": true, "altNames": [], "altCapitals": []}, {"code": "kr", "num": "410", "name": "Южная Корея", "capital": "Сеул", "region": "Азия", "lon": 127.77, "lat": 35.91, "small": false, "altNames": ["Республика Корея", "Корея"], "altCapitals": []}, {"code": "lk", "num": "144", "name": "Шри-Ланка", "capital": "Шри-Джаяварденепура-Котте", "region": "Азия", "lon": 80.77, "lat": 7.87, "small": false, "altNames": ["Шри Ланка", "Цейлон"], "altCapitals": ["Коломбо", "Котте"]}, {"code": "sy", "num": "760", "name": "Сирия", "capital": "Дамаск", "region": "Азия", "lon": 38.99, "lat": 34.8, "small": false, "altNames": [], "altCapitals": []}, {"code": "tj", "num": "762", "name": "Таджикистан", "capital": "Душанбе", "region": "Азия", "lon": 71.28, "lat": 38.86, "small": false, "altNames": [], "altCapitals": []}, {"code": "th", "num": "764", "name": "Таиланд", "capital": "Бангкок", "region": "Азия", "lon": 100.99, "lat": 15.87, "small": false, "altNames": ["Тайланд"], "altCapitals": []}, {"code": "tl", "num": "626", "name": "Восточный Тимор", "capital": "Дили", "region": "Азия", "lon": 125.73, "lat": -8.87, "small": true, "altNames": ["Тимор-Лешти"], "altCapitals": []}, {"code": "tr", "num": "792", "name": "Турция", "capital": "Анкара", "region": "Азия", "lon": 35.24, "lat": 38.96, "small": false, "altNames": [], "altCapitals": []}, {"code": "tm", "num": "795", "name": "Туркменистан", "capital": "Ашхабад", "region": "Азия", "lon": 59.56, "lat": 38.97, "small": false, "altNames": ["Туркмения"], "altCapitals": []}, {"code": "ae", "num": "784", "name": "ОАЭ", "capital": "Абу-Даби", "region": "Азия", "lon": 53.85, "lat": 23.42, "small": false, "altNames": ["Объединенные Арабские Эмираты", "Объединённые Арабские Эмираты", "Эмираты"], "altCapitals": ["Абу Даби"]}, {"code": "uz", "num": "860", "name": "Узбекистан", "capital": "Ташкент", "region": "Азия", "lon": 64.59, "lat": 41.38, "small": false, "altNames": [], "altCapitals": []}, {"code": "vn", "num": "704", "name": "Вьетнам", "capital": "Ханой", "region": "Азия", "lon": 108.28, "lat": 14.06, "small": false, "altNames": [], "altCapitals": []}, {"code": "ye", "num": "887", "name": "Йемен", "capital": "Сана", "region": "Азия", "lon": 48.52, "lat": 15.55, "small": false, "altNames": [], "altCapitals": []}, {"code": "dz", "num": "012", "name": "Алжир", "capital": "Алжир", "region": "Африка", "lon": 1.66, "lat": 28.03, "small": false, "altNames": [], "altCapitals": []}, {"code": "ao", "num": "024", "name": "Ангола", "capital": "Луанда", "region": "Африка", "lon": 17.87, "lat": -11.2, "small": false, "altNames": [], "altCapitals": []}, {"code": "bj", "num": "204", "name": "Бенин", "capital": "Порто-Ново", "region": "Африка", "lon": 2.32, "lat": 9.31, "small": false, "altNames": [], "altCapitals": ["Порто Ново", "Котону"]}, {"code": "bw", "num": "072", "name": "Ботсвана", "capital": "Габороне", "region": "Африка", "lon": 24.68, "lat": -22.33, "small": false, "altNames": [], "altCapitals": []}, {"code": "bf", "num": "854", "name": "Буркина-Фасо", "capital": "Уагадугу", "region": "Африка", "lon": -1.56, "lat": 12.24, "small": false, "altNames": ["Буркина Фасо"], "altCapitals": []}, {"code": "bi", "num": "108", "name": "Бурунди", "capital": "Гитега", "region": "Африка", "lon": 29.92, "lat": -3.37, "small": true, "altNames": [], "altCapitals": ["Бужумбура"]}, {"code": "cv", "num": "132", "name": "Кабо-Верде", "capital": "Прая", "region": "Африка", "lon": -23.6, "lat": 15.12, "small": true, "altNames": ["Кабо Верде", "Острова Зеленого Мыса"], "altCapitals": []}, {"code": "cm", "num": "120", "name": "Камерун", "capital": "Яунде", "region": "Африка", "lon": 12.35, "lat": 7.37, "small": false, "altNames": [], "altCapitals": []}, {"code": "cf", "num": "140", "name": "ЦАР", "capital": "Банги", "region": "Африка", "lon": 20.94, "lat": 6.61, "small": false, "altNames": ["Центральноафриканская Республика"], "altCapitals": []}, {"code": "td", "num": "148", "name": "Чад", "capital": "Нджамена", "region": "Африка", "lon": 18.73, "lat": 15.45, "small": false, "altNames": [], "altCapitals": []}, {"code": "km", "num": "174", "name": "Коморы", "capital": "Морони", "region": "Африка", "lon": 43.33, "lat": -11.65, "small": true, "altNames": ["Коморские острова"], "altCapitals": []}, {"code": "cg", "num": "178", "name": "Республика Конго", "capital": "Браззавиль", "region": "Африка", "lon": 15.83, "lat": -0.23, "small": false, "altNames": ["Конго"], "altCapitals": []}, {"code": "cd", "num": "180", "name": "ДР Конго", "capital": "Киншаса", "region": "Африка", "lon": 21.76, "lat": -4.04, "small": false, "altNames": ["Демократическая Республика Конго", "ДРК"], "altCapitals": []}, {"code": "ci", "num": "384", "name": "Кот-д’Ивуар", "capital": "Ямусукро", "region": "Африка", "lon": -5.55, "lat": 7.54, "small": false, "altNames": ["Кот д'Ивуар", "Кот-д'Ивуар", "Берег Слоновой Кости"], "altCapitals": ["Абиджан"]}, {"code": "dj", "num": "262", "name": "Джибути", "capital": "Джибути", "region": "Африка", "lon": 42.59, "lat": 11.83, "small": true, "altNames": [], "altCapitals": []}, {"code": "eg", "num": "818", "name": "Египет", "capital": "Каир", "region": "Африка", "lon": 30.8, "lat": 26.82, "small": false, "altNames": [], "altCapitals": []}, {"code": "gq", "num": "226", "name": "Экваториальная Гвинея", "capital": "Малабо", "region": "Африка", "lon": 10.27, "lat": 1.65, "small": true, "altNames": [], "altCapitals": []}, {"code": "er", "num": "232", "name": "Эритрея", "capital": "Асмэра", "region": "Африка", "lon": 39.78, "lat": 15.18, "small": false, "altNames": [], "altCapitals": ["Асмара"]}, {"code": "sz", "num": "748", "name": "Эсватини", "capital": "Мбабане", "region": "Африка", "lon": 31.47, "lat": -26.52, "small": true, "altNames": ["Свазиленд"], "altCapitals": ["Лобамба"]}, {"code": "et", "num": "231", "name": "Эфиопия", "capital": "Аддис-Абеба", "region": "Африка", "lon": 40.49, "lat": 9.15, "small": false, "altNames": [], "altCapitals": ["Аддис Абеба"]}, {"code": "ga", "num": "266", "name": "Габон", "capital": "Либревиль", "region": "Африка", "lon": 11.61, "lat": -0.8, "small": false, "altNames": [], "altCapitals": []}, {"code": "gm", "num": "270", "name": "Гамбия", "capital": "Банжул", "region": "Африка", "lon": -15.31, "lat": 13.44, "small": true, "altNames": [], "altCapitals": []}, {"code": "gh", "num": "288", "name": "Гана", "capital": "Аккра", "region": "Африка", "lon": -1.02, "lat": 7.95, "small": false, "altNames": [], "altCapitals": []}, {"code": "gn", "num": "324", "name": "Гвинея", "capital": "Конакри", "region": "Африка", "lon": -9.7, "lat": 9.95, "small": false, "altNames": [], "altCapitals": []}, {"code": "gw", "num": "624", "name": "Гвинея-Бисау", "capital": "Бисау", "region": "Африка", "lon": -15.18, "lat": 11.8, "small": true, "altNames": ["Гвинея Бисау"], "altCapitals": []}, {"code": "ke", "num": "404", "name": "Кения", "capital": "Найроби", "region": "Африка", "lon": 37.91, "lat": -0.02, "small": false, "altNames": [], "altCapitals": []}, {"code": "ls", "num": "426", "name": "Лесото", "capital": "Масеру", "region": "Африка", "lon": 28.23, "lat": -29.61, "small": true, "altNames": [], "altCapitals": []}, {"code": "lr", "num": "430", "name": "Либерия", "capital": "Монровия", "region": "Африка", "lon": -9.43, "lat": 6.43, "small": false, "altNames": [], "altCapitals": []}, {"code": "ly", "num": "434", "name": "Ливия", "capital": "Триполи", "region": "Африка", "lon": 17.23, "lat": 26.34, "small": false, "altNames": [], "altCapitals": []}, {"code": "mg", "num": "450", "name": "Мадагаскар", "capital": "Антананариву", "region": "Африка", "lon": 46.87, "lat": -18.77, "small": false, "altNames": [], "altCapitals": []}, {"code": "mw", "num": "454", "name": "Малави", "capital": "Лилонгве", "region": "Африка", "lon": 34.3, "lat": -13.25, "small": false, "altNames": [], "altCapitals": []}, {"code": "ml", "num": "466", "name": "Мали", "capital": "Бамако", "region": "Африка", "lon": -4.0, "lat": 17.57, "small": false, "altNames": [], "altCapitals": []}, {"code": "mr", "num": "478", "name": "Мавритания", "capital": "Нуакшот", "region": "Африка", "lon": -10.94, "lat": 21.01, "small": false, "altNames": [], "altCapitals": []}, {"code": "mu", "num": "480", "name": "Маврикий", "capital": "Порт-Луи", "region": "Африка", "lon": 57.55, "lat": -20.35, "small": true, "altNames": [], "altCapitals": ["Порт Луи"]}, {"code": "ma", "num": "504", "name": "Марокко", "capital": "Рабат", "region": "Африка", "lon": -7.09, "lat": 31.79, "small": false, "altNames": [], "altCapitals": []}, {"code": "mz", "num": "508", "name": "Мозамбик", "capital": "Мапуту", "region": "Африка", "lon": 35.53, "lat": -18.67, "small": false, "altNames": [], "altCapitals": []}, {"code": "na", "num": "516", "name": "Намибия", "capital": "Виндхук", "region": "Африка", "lon": 18.49, "lat": -22.96, "small": false, "altNames": [], "altCapitals": []}, {"code": "ne", "num": "562", "name": "Нигер", "capital": "Ниамей", "region": "Африка", "lon": 8.08, "lat": 17.61, "small": false, "altNames": [], "altCapitals": []}, {"code": "ng", "num": "566", "name": "Нигерия", "capital": "Абуджа", "region": "Африка", "lon": 8.68, "lat": 9.08, "small": false, "altNames": [], "altCapitals": []}, {"code": "rw", "num": "646", "name": "Руанда", "capital": "Кигали", "region": "Африка", "lon": 29.87, "lat": -1.94, "small": true, "altNames": [], "altCapitals": []}, {"code": "st", "num": "678", "name": "Сан-Томе и Принсипи", "capital": "Сан-Томе", "region": "Африка", "lon": 6.61, "lat": 0.19, "small": true, "altNames": ["Сан Томе и Принсипи"], "altCapitals": ["Сан Томе"]}, {"code": "sn", "num": "686", "name": "Сенегал", "capital": "Дакар", "region": "Африка", "lon": -14.45, "lat": 14.5, "small": false, "altNames": [], "altCapitals": []}, {"code": "sc", "num": "690", "name": "Сейшелы", "capital": "Виктория", "region": "Африка", "lon": 55.49, "lat": -4.68, "small": true, "altNames": ["Сейшельские острова"], "altCapitals": []}, {"code": "sl", "num": "694", "name": "Сьерра-Леоне", "capital": "Фритаун", "region": "Африка", "lon": -11.78, "lat": 8.46, "small": false, "altNames": ["Сьерра Леоне"], "altCapitals": []}, {"code": "so", "num": "706", "name": "Сомали", "capital": "Могадишо", "region": "Африка", "lon": 46.2, "lat": 5.15, "small": false, "altNames": [], "altCapitals": []}, {"code": "za", "num": "710", "name": "ЮАР", "capital": "Претория", "region": "Африка", "lon": 22.94, "lat": -30.56, "small": false, "altNames": ["Южно-Африканская Республика", "Южная Африка"], "altCapitals": ["Кейптаун", "Блумфонтейн"]}, {"code": "ss", "num": "728", "name": "Южный Судан", "capital": "Джуба", "region": "Африка", "lon": 31.31, "lat": 6.88, "small": false, "altNames": [], "altCapitals": []}, {"code": "sd", "num": "729", "name": "Судан", "capital": "Хартум", "region": "Африка", "lon": 30.22, "lat": 12.86, "small": false, "altNames": [], "altCapitals": []}, {"code": "tz", "num": "834", "name": "Танзания", "capital": "Додома", "region": "Африка", "lon": 34.89, "lat": -6.37, "small": false, "altNames": [], "altCapitals": ["Дар-эс-Салам"]}, {"code": "tg", "num": "768", "name": "Того", "capital": "Ломе", "region": "Африка", "lon": 0.82, "lat": 8.62, "small": false, "altNames": [], "altCapitals": []}, {"code": "tn", "num": "788", "name": "Тунис", "capital": "Тунис", "region": "Африка", "lon": 9.54, "lat": 33.89, "small": false, "altNames": [], "altCapitals": []}, {"code": "ug", "num": "800", "name": "Уганда", "capital": "Кампала", "region": "Африка", "lon": 32.29, "lat": 1.37, "small": false, "altNames": [], "altCapitals": []}, {"code": "zm", "num": "894", "name": "Замбия", "capital": "Лусака", "region": "Африка", "lon": 27.85, "lat": -13.13, "small": false, "altNames": [], "altCapitals": []}, {"code": "zw", "num": "716", "name": "Зимбабве", "capital": "Хараре", "region": "Африка", "lon": 29.15, "lat": -19.02, "small": false, "altNames": [], "altCapitals": []}, {"code": "ag", "num": "028", "name": "Антигуа и Барбуда", "capital": "Сент-Джонс", "region": "Северная Америка", "lon": -61.8, "lat": 17.06, "small": true, "altNames": [], "altCapitals": ["Сент Джонс"]}, {"code": "bs", "num": "044", "name": "Багамы", "capital": "Нассау", "region": "Северная Америка", "lon": -77.39, "lat": 25.03, "small": true, "altNames": ["Багамские острова"], "altCapitals": []}, {"code": "bb", "num": "052", "name": "Барбадос", "capital": "Бриджтаун", "region": "Северная Америка", "lon": -59.54, "lat": 13.19, "small": true, "altNames": [], "altCapitals": []}, {"code": "bz", "num": "084", "name": "Белиз", "capital": "Бельмопан", "region": "Северная Америка", "lon": -88.5, "lat": 17.19, "small": true, "altNames": [], "altCapitals": []}, {"code": "ca", "num": "124", "name": "Канада", "capital": "Оттава", "region": "Северная Америка", "lon": -106.35, "lat": 56.13, "small": false, "altNames": [], "altCapitals": []}, {"code": "cr", "num": "188", "name": "Коста-Рика", "capital": "Сан-Хосе", "region": "Северная Америка", "lon": -83.75, "lat": 9.75, "small": false, "altNames": ["Коста Рика"], "altCapitals": ["Сан Хосе"]}, {"code": "cu", "num": "192", "name": "Куба", "capital": "Гавана", "region": "Северная Америка", "lon": -77.78, "lat": 21.52, "small": false, "altNames": [], "altCapitals": []}, {"code": "dm", "num": "212", "name": "Доминика", "capital": "Розо", "region": "Северная Америка", "lon": -61.37, "lat": 15.41, "small": true, "altNames": [], "altCapitals": []}, {"code": "do", "num": "214", "name": "Доминиканская Республика", "capital": "Санто-Доминго", "region": "Северная Америка", "lon": -70.16, "lat": 18.74, "small": false, "altNames": ["Доминикана"], "altCapitals": ["Санто Доминго"]}, {"code": "sv", "num": "222", "name": "Сальвадор", "capital": "Сан-Сальвадор", "region": "Северная Америка", "lon": -88.9, "lat": 13.79, "small": true, "altNames": ["Эль-Сальвадор"], "altCapitals": ["Сан Сальвадор"]}, {"code": "gd", "num": "308", "name": "Гренада", "capital": "Сент-Джорджес", "region": "Северная Америка", "lon": -61.68, "lat": 12.12, "small": true, "altNames": [], "altCapitals": ["Сент Джорджес"]}, {"code": "gt", "num": "320", "name": "Гватемала", "capital": "Гватемала", "region": "Северная Америка", "lon": -90.23, "lat": 15.78, "small": false, "altNames": [], "altCapitals": []}, {"code": "ht", "num": "332", "name": "Гаити", "capital": "Порт-о-Пренс", "region": "Северная Америка", "lon": -72.29, "lat": 18.97, "small": false, "altNames": [], "altCapitals": ["Порт о Пренс"]}, {"code": "hn", "num": "340", "name": "Гондурас", "capital": "Тегусигальпа", "region": "Северная Америка", "lon": -86.24, "lat": 15.2, "small": false, "altNames": [], "altCapitals": []}, {"code": "jm", "num": "388", "name": "Ямайка", "capital": "Кингстон", "region": "Северная Америка", "lon": -77.3, "lat": 18.11, "small": true, "altNames": [], "altCapitals": []}, {"code": "mx", "num": "484", "name": "Мексика", "capital": "Мехико", "region": "Северная Америка", "lon": -102.55, "lat": 23.63, "small": false, "altNames": [], "altCapitals": []}, {"code": "ni", "num": "558", "name": "Никарагуа", "capital": "Манагуа", "region": "Северная Америка", "lon": -85.21, "lat": 12.87, "small": false, "altNames": [], "altCapitals": []}, {"code": "pa", "num": "591", "name": "Панама", "capital": "Панама", "region": "Северная Америка", "lon": -80.78, "lat": 8.54, "small": false, "altNames": [], "altCapitals": []}, {"code": "kn", "num": "659", "name": "Сент-Китс и Невис", "capital": "Бастер", "region": "Северная Америка", "lon": -62.78, "lat": 17.36, "small": true, "altNames": ["Сент Китс и Невис"], "altCapitals": []}, {"code": "lc", "num": "662", "name": "Сент-Люсия", "capital": "Кастри", "region": "Северная Америка", "lon": -60.98, "lat": 13.91, "small": true, "altNames": ["Сент Люсия"], "altCapitals": []}, {"code": "vc", "num": "670", "name": "Сент-Винсент и Гренадины", "capital": "Кингстаун", "region": "Северная Америка", "lon": -61.29, "lat": 12.98, "small": true, "altNames": ["Сент Винсент и Гренадины"], "altCapitals": []}, {"code": "tt", "num": "780", "name": "Тринидад и Тобаго", "capital": "Порт-оф-Спейн", "region": "Северная Америка", "lon": -61.22, "lat": 10.69, "small": true, "altNames": [], "altCapitals": ["Порт оф Спейн"]}, {"code": "us", "num": "840", "name": "США", "capital": "Вашингтон", "region": "Северная Америка", "lon": -95.71, "lat": 37.09, "small": false, "altNames": ["Соединённые Штаты Америки", "Соединенные Штаты Америки", "Соединенные Штаты", "Америка"], "altCapitals": []}, {"code": "ar", "num": "032", "name": "Аргентина", "capital": "Буэнос-Айрес", "region": "Южная Америка", "lon": -63.62, "lat": -38.42, "small": false, "altNames": [], "altCapitals": ["Буэнос Айрес"]}, {"code": "bo", "num": "068", "name": "Боливия", "capital": "Сукре", "region": "Южная Америка", "lon": -63.59, "lat": -16.29, "small": false, "altNames": [], "altCapitals": ["Ла-Пас", "Ла Пас"]}, {"code": "br", "num": "076", "name": "Бразилия", "capital": "Бразилиа", "region": "Южная Америка", "lon": -51.93, "lat": -14.24, "small": false, "altNames": [], "altCapitals": ["Бразилия"]}, {"code": "cl", "num": "152", "name": "Чили", "capital": "Сантьяго", "region": "Южная Америка", "lon": -71.54, "lat": -35.68, "small": false, "altNames": [], "altCapitals": []}, {"code": "co", "num": "170", "name": "Колумбия", "capital": "Богота", "region": "Южная Америка", "lon": -74.3, "lat": 4.57, "small": false, "altNames": [], "altCapitals": []}, {"code": "ec", "num": "218", "name": "Эквадор", "capital": "Кито", "region": "Южная Америка", "lon": -78.18, "lat": -1.83, "small": false, "altNames": [], "altCapitals": []}, {"code": "gy", "num": "328", "name": "Гайана", "capital": "Джорджтаун", "region": "Южная Америка", "lon": -58.93, "lat": 4.86, "small": false, "altNames": [], "altCapitals": []}, {"code": "py", "num": "600", "name": "Парагвай", "capital": "Асунсьон", "region": "Южная Америка", "lon": -58.44, "lat": -23.44, "small": false, "altNames": [], "altCapitals": []}, {"code": "pe", "num": "604", "name": "Перу", "capital": "Лима", "region": "Южная Америка", "lon": -75.02, "lat": -9.19, "small": false, "altNames": [], "altCapitals": []}, {"code": "sr", "num": "740", "name": "Суринам", "capital": "Парамарибо", "region": "Южная Америка", "lon": -56.03, "lat": 3.92, "small": false, "altNames": [], "altCapitals": []}, {"code": "uy", "num": "858", "name": "Уругвай", "capital": "Монтевидео", "region": "Южная Америка", "lon": -55.77, "lat": -32.52, "small": false, "altNames": [], "altCapitals": []}, {"code": "ve", "num": "862", "name": "Венесуэла", "capital": "Каракас", "region": "Южная Америка", "lon": -66.59, "lat": 6.42, "small": false, "altNames": [], "altCapitals": []}, {"code": "au", "num": "036", "name": "Австралия", "capital": "Канберра", "region": "Океания", "lon": 133.78, "lat": -25.27, "small": false, "altNames": [], "altCapitals": []}, {"code": "fj", "num": "242", "name": "Фиджи", "capital": "Сува", "region": "Океания", "lon": 179.41, "lat": -16.58, "small": true, "altNames": [], "altCapitals": []}, {"code": "ki", "num": "296", "name": "Кирибати", "capital": "Южная Тарава", "region": "Океания", "lon": 173.02, "lat": 1.33, "small": true, "altNames": [], "altCapitals": ["Тарава"]}, {"code": "mh", "num": "584", "name": "Маршалловы Острова", "capital": "Маджуро", "region": "Океания", "lon": 171.18, "lat": 7.13, "small": true, "altNames": [], "altCapitals": []}, {"code": "fm", "num": "583", "name": "Микронезия", "capital": "Паликир", "region": "Океания", "lon": 158.16, "lat": 6.92, "small": true, "altNames": ["Федеративные Штаты Микронезии"], "altCapitals": []}, {"code": "nr", "num": "520", "name": "Науру", "capital": "Ярен", "region": "Океания", "lon": 166.93, "lat": -0.52, "small": true, "altNames": [], "altCapitals": []}, {"code": "nz", "num": "554", "name": "Новая Зеландия", "capital": "Веллингтон", "region": "Океания", "lon": 174.89, "lat": -40.9, "small": false, "altNames": [], "altCapitals": []}, {"code": "pw", "num": "585", "name": "Палау", "capital": "Нгерулмуд", "region": "Океания", "lon": 134.58, "lat": 7.51, "small": true, "altNames": [], "altCapitals": []}, {"code": "pg", "num": "598", "name": "Папуа — Новая Гвинея", "capital": "Порт-Морсби", "region": "Океания", "lon": 143.96, "lat": -6.31, "small": false, "altNames": ["Папуа Новая Гвинея", "Папуа-Новая Гвинея"], "altCapitals": ["Порт Морсби"]}, {"code": "ws", "num": "882", "name": "Самоа", "capital": "Апиа", "region": "Океания", "lon": -172.1, "lat": -13.76, "small": true, "altNames": [], "altCapitals": []}, {"code": "sb", "num": "090", "name": "Соломоновы Острова", "capital": "Хониара", "region": "Океания", "lon": 160.16, "lat": -9.65, "small": true, "altNames": [], "altCapitals": []}, {"code": "to", "num": "776", "name": "Тонга", "capital": "Нукуалофа", "region": "Океания", "lon": -175.2, "lat": -21.18, "small": true, "altNames": [], "altCapitals": []}, {"code": "tv", "num": "798", "name": "Тувалу", "capital": "Фунафути", "region": "Океания", "lon": 179.2, "lat": -8.52, "small": true, "altNames": [], "altCapitals": []}, {"code": "vu", "num": "548", "name": "Вануату", "capital": "Порт-Вила", "region": "Океания", "lon": 166.96, "lat": -15.38, "small": true, "altNames": [], "altCapitals": ["Порт Вила"]}];
 
+// ---------- Sharp Vector Inline Icons ----------
+const SV = {
+  volOn: '<svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15 9l2 3-2 3"/><path d="M19 6l3 6-3 6"/></svg>',
+  volOff: '<svg class="sv-ico sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg>',
+  check: '<svg class="sv-ico" viewBox="0 0 24 24"><polyline points="4 13 9 18 20 6"/></svg>',
+  cross: '<svg class="sv-ico" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>',
+  bolt: '<svg class="sv-ico" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>',
+  arrowRight: '<svg class="sv-ico sm" viewBox="0 0 24 24"><path d="M5 12h14"/><polyline points="13 6 19 12 13 18"/></svg>',
+  trophy: '<svg class="sv-ico lg" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M6 6H3v3a3 3 0 0 0 3 3"/><path d="M18 6h3v3a3 3 0 0 1-3 3"/><path d="M12 15v5"/><path d="M8 20h8"/></svg>'
+};
+
 // ---------- Helpers ----------
 const DAY_MS = 86400000;
 const MIN_MS = 60000;
 const DECKS = ['capital', 'flag', 'map'];
 const DECK_NAMES = { capital: 'Столицы', flag: 'Флаги', map: 'Карта' };
 
-function codeToEmoji(code) {
-  return code.toUpperCase().replace(/./g, ch => String.fromCodePoint(127397 + ch.charCodeAt(0)));
-}
 function flagUrl(code) {
   return `https://flagcdn.com/w320/${code.toLowerCase()}.png`;
+}
+function miniFlagHtml(code) {
+  const upper = code.toUpperCase();
+  return `<img class="mini-flag" src="${flagUrl(code)}" alt="${upper}" onerror="this.outerHTML='<span class=\'mini-code\'>${upper}</span>'" />`;
 }
 function normalizeText(str) {
   return (str || '')
@@ -978,6 +1310,34 @@ function speakRu(text, force = false) {
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
+function renderVoiceToggleBtn() {
+  const btn = document.getElementById('voiceToggleBtn');
+  if (!btn) return;
+  btn.innerHTML = state.settings.voice
+    ? `${SV.volOn}<span>Озвучка: ВКЛ</span>`
+    : `${SV.volOff}<span>Озвучка: ВЫКЛ</span>`;
+}
+function spawnArenaBurst(anchorEl) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const cy = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.42;
+  const colors = ['#66eb3c', '#fbbf24', '#38bdf8', '#a78bfa'];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('span');
+    p.className = 'arena-spark';
+    const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+    const dist = 42 + Math.random() * 68;
+    p.style.left = `${cx}px`;
+    p.style.top = `${cy}px`;
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+    p.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist - 14)}px`);
+    p.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 260)}deg`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 650);
+  }
+}
 
 // ---------- State & SRS (SM-2) ----------
 function makeDefaultCard() {
@@ -997,7 +1357,7 @@ function makeDefaultState() {
     updatedAt: Date.now(),
     streak: 0,
     lastStudyDay: null,
-    dailyNew: {}, // { "YYYY-MM-DD": { capital: 0, flag: 0, map: 0 } }
+    dailyNew: {},
     stats: { totalReviews: 0, totalCorrect: 0 },
     settings: { voice: false, voiceSetByUser: false, dailyNewLimit: 20, inputMode: 'choice', sessionMode: 'srs', region: 'ALL' },
     cards
@@ -1005,7 +1365,7 @@ function makeDefaultState() {
 }
 
 let state = makeDefaultState();
-let fileHandle = null; // File System Access API
+let fileHandle = null;
 let storageMode = 'IndexedDB';
 
 function ensureAllCards(s) {
@@ -1043,7 +1403,6 @@ function ensureAllCards(s) {
 
 // SM-2 preview & apply
 function computeSM2(card, quality) {
-  // quality: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
   const now = Date.now();
   let { state: st, reps, interval, ease, lapses } = card;
   let nextDue = now;
@@ -1075,7 +1434,7 @@ function computeSM2(card, quality) {
         nextDue = now + 1 * DAY_MS;
         label = '1 дн';
       }
-    } else { // Easy
+    } else {
       reps = Math.max(2, reps + 1);
       st = 'review';
       interval = 4;
@@ -1084,7 +1443,6 @@ function computeSM2(card, quality) {
       label = '4 дн';
     }
   } else {
-    // review state
     if (quality === 2) {
       interval = Math.max(1, Math.round(interval * 1.2));
       ease = Math.max(1.3, ease - 0.15);
@@ -1139,7 +1497,6 @@ async function idbSet(key, val) {
 }
 
 async function loadProgress() {
-  // 1. Electron Native
   if (window.GeoMasterNative && window.GeoMasterNative.readProgress) {
     storageMode = 'Нативный файл (Electron)';
     document.getElementById('openNativeFolderBtn').classList.remove('hidden');
@@ -1152,7 +1509,6 @@ async function loadProgress() {
       }
     } catch (e) {}
   }
-  // 2. Capacitor Android
   if (window.Capacitor?.Plugins?.Filesystem) {
     storageMode = 'Файл Android (Capacitor)';
     try {
@@ -1166,14 +1522,12 @@ async function loadProgress() {
       }
     } catch (e) {}
   }
-  // 3. IndexedDB
   const idbData = await idbGet('geomaster_state');
   if (idbData) {
     state = ensureAllCards(idbData);
     updateStorageUI();
     return;
   }
-  // 4. localStorage fallback
   try {
     const ls = localStorage.getItem('geomaster_state_v2');
     if (ls) state = ensureAllCards(JSON.parse(ls));
@@ -1293,7 +1647,7 @@ function formatOtherDecksHint(countryCode, currentDeck) {
   return ` · Уже пройдено: ${st.startedDecks.map(d => DECK_SINGULAR[d]).join(', ')}`;
 }
 
-// Highest priority for initial learning: countries that already have progress in another aspect (capital / map / flag)
+// Highest priority for initial learning: countries that already have progress in another aspect
 function pickPriorityNewCountry(deck, list, avoidCode = null) {
   const newCards = list.filter(c => state.cards[`${deck}:${c.code}`].state === 'new');
   if (!newCards.length) return null;
@@ -1376,7 +1730,7 @@ function pickNextCountry(deck, avoidCode = lastServedCountryCode) {
     return nonRep || soonLearn[0];
   }
 
-  return null; // All done for today!
+  return null;
 }
 
 function renderSrsBadges(containerId, deck) {
@@ -1412,8 +1766,9 @@ function loadQuestion() {
   if (!currentCountry) {
     document.getElementById('cardMeta').textContent = '';
     promptBox.innerHTML = `
-      <div class="prompt-title">🎉 На сегодня колода пройдена!</div>
-      <p style="color:var(--muted)">Все запланированные карточки повторены. Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</p>
+      <div style="color:var(--lime);margin-bottom:6px">${SV.trophy}</div>
+      <div class="prompt-title">На сегодня колода пройдена!</div>
+      <p style="color:var(--muted);max-width:480px;margin:0 auto 16px">Все запланированные карточки повторены. Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</p>
       <button class="btn btn-primary" onclick="switchToFree()">Перейти в свободную тренировку</button>
     `;
     answerArea.innerHTML = '';
@@ -1429,16 +1784,17 @@ function loadQuestion() {
     promptBox.innerHTML = `
       <div class="prompt-label">Назовите столицу страны</div>
       <div class="prompt-title">${currentCountry.name}</div>
-      <button class="btn btn-sm" onclick="speakRu('${currentCountry.name.replace(/'/g,"\\'")}', true)">🔊 Произнести</button>
+      <button class="btn btn-sm" onclick="speakRu('${currentCountry.name.replace(/'/g,"\'")}', true)">${SV.volOn}<span>Произнести</span></button>
     `;
     speakRu(currentCountry.name);
   } else {
+    const upperCode = currentCountry.code.toUpperCase();
     promptBox.innerHTML = `
       <div class="prompt-label">Какой стране принадлежит этот флаг?</div>
       <div class="flag-display">
         <img src="${flagUrl(currentCountry.code)}" alt="Флаг"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-        <div class="flag-emoji-big" style="display:none">${codeToEmoji(currentCountry.code)}</div>
+        <div class="flag-code-fallback" style="display:none">${upperCode}</div>
       </div>
     `;
   }
@@ -1487,12 +1843,15 @@ function checkAnswerText(deck, userText, country) {
 window.submitChoice = function(code) {
   if (answered || !currentCountry) return;
   const isOk = code === currentCountry.code;
+  let clickedBtn = null;
   document.querySelectorAll('.opt-btn').forEach(btn => {
     btn.disabled = true;
     const bc = btn.dataset.code;
+    if (bc === code) clickedBtn = btn;
     if (bc === currentCountry.code) btn.classList.add('correct');
     else if (bc === code && !isOk) btn.classList.add('wrong');
   });
+  if (isOk) spawnArenaBurst(clickedBtn);
   finishAttempt(activeTab, isOk);
 };
 
@@ -1502,6 +1861,7 @@ window.submitTyped = function() {
   if (!inp) return;
   const isOk = checkAnswerText(activeTab, inp.value, currentCountry);
   inp.disabled = true;
+  if (isOk) spawnArenaBurst(inp);
   finishAttempt(activeTab, isOk);
 };
 
@@ -1527,11 +1887,11 @@ function finishAttempt(deck, isOk, targetContainerId = 'feedbackArea') {
   const p4 = computeSM2(card, 4).label;
   const rec = isOk ? 3 : 1;
 
-  const infoLine = `${codeToEmoji(currentCountry.code)} ${currentCountry.name} — столица: ${currentCountry.capital} (${currentCountry.region})`;
+  const infoLine = `${miniFlagHtml(currentCountry.code)}<strong>${currentCountry.name}</strong> — столица: ${currentCountry.capital} (${currentCountry.region})`;
 
   document.getElementById(targetContainerId).innerHTML = `
     <div class="feedback ${isOk ? 'ok' : 'bad'}">
-      <div class="feedback-title">${isOk ? '✅ Верно!' : '❌ Неверно'}</div>
+      <div class="feedback-title">${isOk ? SV.check + ' Верно!' : SV.cross + ' Неверно'}</div>
       <div class="feedback-sub">${infoLine}</div>
     </div>
     <div class="srs-bar">
@@ -1599,7 +1959,6 @@ async function initMap() {
         if (clicked) handleMapClick(clicked);
       });
 
-    // Clickable markers for small / island countries
     const smalls = COUNTRIES.filter(c => c.small);
     mapG.selectAll('circle')
       .data(smalls)
@@ -1654,14 +2013,14 @@ async function loadMapQuestion() {
   currentCountry = pickNextCountry('map');
 
   if (!currentCountry) {
-    document.getElementById('mapTargetName').textContent = '🎉 Колода карты на сегодня пройдена!';
+    document.getElementById('mapTargetName').textContent = 'Колода карты на сегодня пройдена!';
     document.getElementById('mapCardMeta').textContent = '';
     document.getElementById('mapFeedbackArea').innerHTML = `
       <div class="feedback ok">
-        <div class="feedback-title">Все запланированные страны на карте повторены</div>
+        <div class="feedback-title">${SV.trophy} Все запланированные страны на карте повторены</div>
         <div class="feedback-sub">Можно увеличить лимит новых карточек или переключиться на «Свободную тренировку».</div>
       </div>
-      <div style="text-align:center; margin-top:12px;">
+      <div style="text-align:center; margin-top:14px;">
         <button class="btn btn-primary" onclick="switchToFree()">Перейти в свободную тренировку</button>
       </div>
     `;
@@ -1685,6 +2044,7 @@ async function finishMapAttempt(isOk) {
   if (isOk) {
     state.stats.totalCorrect++;
     state.streak++;
+    spawnArenaBurst(document.getElementById('mapTargetName'));
   } else {
     state.streak = 0;
   }
@@ -1704,16 +2064,16 @@ async function finishMapAttempt(isOk) {
   await saveProgress();
 
   const statusTitle = isOk
-    ? (mapUsedHint ? '✅ Верно (с подсказкой)' : '✅ Верно!')
-    : '❌ Неверно';
-  const infoLine = `${codeToEmoji(currentCountry.code)} ${currentCountry.name} — столица: ${currentCountry.capital} (${currentCountry.region}) · Повтор через: ${sm2.label}`;
+    ? (mapUsedHint ? `${SV.check} Верно (с подсказкой)` : `${SV.check} Верно!`)
+    : `${SV.cross} Неверно`;
+  const infoLine = `${miniFlagHtml(currentCountry.code)}<strong>${currentCountry.name}</strong> — столица: ${currentCountry.capital} (${currentCountry.region}) · Повтор через: ${sm2.label}`;
   document.getElementById('mapFeedbackArea').innerHTML = `
     <div class="feedback ${isOk ? 'ok' : 'bad'}">
       <div class="feedback-title">${statusTitle}</div>
       <div class="feedback-sub">${infoLine}</div>
     </div>
-    <div style="text-align:center; margin-top:12px;">
-      <button class="btn btn-primary" onclick="loadMapQuestion()">Следующая страна →</button>
+    <div style="text-align:center; margin-top:14px;">
+      <button class="btn btn-primary" onclick="loadMapQuestion()"><span>Следующая страна</span>${SV.arrowRight}</button>
     </div>
   `;
 }
@@ -1764,11 +2124,11 @@ function renderStats() {
 
   document.getElementById('statsGrid').innerHTML = `
     <div class="stat-card"><div class="stat-lbl">Всего карточек (SRS)</div><div class="stat-val">${Object.keys(state.cards).length}</div></div>
-    <div class="stat-card"><div class="stat-lbl">Освоено (≥ 21 дн.)</div><div class="stat-val" style="color:var(--ok)">${cMaster}</div></div>
-    <div class="stat-card"><div class="stat-lbl">К повтору сегодня</div><div class="stat-val" style="color:var(--warn)">${cDue + cLearn}</div></div>
-    <div class="stat-card"><div class="stat-lbl">Новые</div><div class="stat-val" style="color:var(--accent)">${cNew}</div></div>
+    <div class="stat-card"><div class="stat-lbl">Освоено (≥ 21 дн.)</div><div class="stat-val" style="color:var(--lime)">${cMaster}</div></div>
+    <div class="stat-card"><div class="stat-lbl">К повтору сегодня</div><div class="stat-val" style="color:var(--gold)">${cDue + cLearn}</div></div>
+    <div class="stat-card"><div class="stat-lbl">Новые</div><div class="stat-val" style="color:var(--cyan)">${cNew}</div></div>
     <div class="stat-card"><div class="stat-lbl">Точность</div><div class="stat-val">${acc}%</div></div>
-    <div class="stat-card"><div class="stat-lbl">Текущая серия</div><div class="stat-val">🔥 ${state.streak}</div></div>
+    <div class="stat-card"><div class="stat-lbl">Текущая серия</div><div class="stat-val" style="color:var(--gold)">${SV.bolt}<span>${state.streak}</span></div></div>
   `;
 
   // 7-day forecast
@@ -1820,17 +2180,21 @@ function renderRef() {
     if (!q) return true;
     return normalizeText(c.name).includes(q) || normalizeText(c.capital).includes(q);
   });
-  const badge = (card) => card.state === 'new' ? '⚪' : (card.interval >= 21 ? '🟢' : '🟡');
+  const dot = (card) => {
+    const cls = card.state === 'new' ? 'new' : (card.interval >= 21 ? 'master' : 'learn');
+    return `<span class="srs-dot ${cls}"></span>`;
+  };
   document.getElementById('refBody').innerHTML = rows.map(c => {
     const c1 = state.cards[`capital:${c.code}`];
     const c2 = state.cards[`flag:${c.code}`];
     const c3 = state.cards[`map:${c.code}`];
+    const upper = c.code.toUpperCase();
     return `<tr>
-      <td><img class="ref-flag" src="${flagUrl(c.code)}" loading="lazy" alt="${c.code}" onerror="this.replaceWith('${codeToEmoji(c.code)}')" /></td>
+      <td><img class="ref-flag" src="${flagUrl(c.code)}" loading="lazy" alt="${upper}" onerror="this.outerHTML='<span class=\'mini-code\'>${upper}</span>'" /></td>
       <td><strong>${c.name}</strong></td>
       <td>${c.capital}</td>
       <td>${c.region}</td>
-      <td>${badge(c1)} ${c1.interval}д / ${badge(c2)} ${c2.interval}д / ${badge(c3)} ${c3.interval}д</td>
+      <td>${dot(c1)}${c1.interval}д / ${dot(c2)}${c2.interval}д / ${dot(c3)}${c3.interval}д</td>
     </tr>`;
   }).join('');
 }
@@ -1875,11 +2239,12 @@ document.getElementById('regionFilter').onchange = (e) => {
 document.getElementById('inputMode').onchange = (e) => {
   state.settings.inputMode = e.target.value; updateMobileSummaryUI(); saveProgress(); loadQuestion();
 };
+
 function updateUnlimitedBtnUI() {
   const btn = document.getElementById('unlimitedNewBtn');
   if (!btn) return;
   const isAll = state.settings.dailyNewLimit >= COUNTRIES.length;
-  btn.classList.toggle('btn-primary', isAll);
+  btn.classList.toggle('btn-violet', isAll);
 }
 
 function applyDailyNewLimit(rawVal, commit = false) {
@@ -1939,7 +2304,7 @@ document.getElementById('unlimitedNewBtn').onclick = () => {
 document.getElementById('voiceToggleBtn').onclick = () => {
   state.settings.voice = !state.settings.voice;
   state.settings.voiceSetByUser = true;
-  document.getElementById('voiceToggleBtn').textContent = state.settings.voice ? '🔊 Озвучка: ВКЛ' : '🔇 Озвучка: ВЫКЛ';
+  renderVoiceToggleBtn();
   saveProgress();
 };
 document.getElementById('refSearch').oninput = renderRef;
@@ -2033,7 +2398,7 @@ document.getElementById('exportAnkiBtn').onclick = () => {
   const esc = s => `"${String(s).replace(/"/g, '""')}"`;
   for (const c of COUNTRIES) {
     const frontCap = `<b>Столица страны:</b><br><span style="font-size:22px">${c.name}</span>`;
-    const backCap = `<b>${c.capital}</b><br><small>${c.region} · ${codeToEmoji(c.code)}</small>`;
+    const backCap = `<b>${c.capital}</b><br><small>${c.region} · ${c.code.toUpperCase()}</small>`;
     rows.push(`${esc(frontCap)},${esc(backCap)}`);
 
     const frontFlag = `<img src="${flagUrl(c.code)}" style="max-width:220px"><br><small>Какая это страна?</small>`;
@@ -2085,7 +2450,7 @@ function applySettingsToUI() {
   document.getElementById('inputMode').value = state.settings.inputMode;
   document.getElementById('dailyNewLimit').value = String(state.settings.dailyNewLimit);
   updateUnlimitedBtnUI();
-  document.getElementById('voiceToggleBtn').textContent = state.settings.voice ? '🔊 Озвучка: ВКЛ' : '🔇 Озвучка: ВЫКЛ';
+  renderVoiceToggleBtn();
   document.getElementById('streakVal').textContent = state.streak;
   const _ms = document.getElementById('mobileStreakVal'); if (_ms) _ms.textContent = state.streak;
   updateMobileSummaryUI();
@@ -2159,7 +2524,6 @@ function mergeStates(localRaw, remoteRaw, uid) {
   const rem = ensureAllCards(remoteRaw);
   const effectiveResetAt = Math.max(loc.resetAt || 0, rem.resetAt || 0);
 
-  // Merge cards per key by latest lastReview timestamp (respecting explicit resetAt)
   const mergedCards = {};
   for (const k of Object.keys(loc.cards)) {
     const lc = loc.cards[k];
@@ -2178,7 +2542,6 @@ function mergeStates(localRaw, remoteRaw, uid) {
     }
   }
 
-  // Merge dailyNew counts per day/deck
   const dailyNew = {};
   const allDays = new Set([...Object.keys(loc.dailyNew || {}), ...Object.keys(rem.dailyNew || {})]);
   for (const day of allDays) {
@@ -2191,7 +2554,6 @@ function mergeStates(localRaw, remoteRaw, uid) {
     };
   }
 
-  // Stats & streak
   const remNewer = (rem.updatedAt || 0) >= (loc.updatedAt || 0);
   let totalReviews = Math.max(loc.stats.totalReviews || 0, rem.stats.totalReviews || 0);
   let totalCorrect = Math.max(loc.stats.totalCorrect || 0, rem.stats.totalCorrect || 0);
@@ -2261,7 +2623,7 @@ async function pushStateToCloud() {
       email: fbUser.email || ''
     }, { merge: true });
     lastSyncedHash = hash;
-    setSyncBadge('online', 'Облако ✓');
+    setSyncBadge('online', 'Облако');
     const detail = document.getElementById('cloudStatusDetail');
     if (detail) {
       const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -2295,7 +2657,6 @@ function startCloudListener(user) {
 
   fbUnsub = docRef.onSnapshot(async (snap) => {
     if (!snap.exists) {
-      // First login for a brand-new account: if local data belonged to a different user, reset before pushing
       if (state.ownerUid && state.ownerUid !== user.uid) {
         state = makeDefaultState();
         state.ownerUid = user.uid;
@@ -2322,15 +2683,12 @@ function startCloudListener(user) {
 
       let nextState;
       if (!isValidV2Remote) {
-        // Cloud had incompatible/legacy data from an earlier test: replace with valid v2 state
         nextState = isDifferentLocalOwner ? makeDefaultState() : ensureAllCards(state);
         nextState.ownerUid = user.uid;
       } else if (isDifferentLocalOwner) {
-        // Switching accounts on the same device: adopt incoming user's cloud state cleanly
         nextState = ensureAllCards(parsedRemote);
         nextState.ownerUid = user.uid;
       } else {
-        // Same user or guest upgrading to account: merge card-by-card
         nextState = mergeStates(state, parsedRemote, user.uid);
       }
 
@@ -2351,7 +2709,7 @@ function startCloudListener(user) {
         await pushStateToCloud();
       } else {
         lastSyncedHash = nextHash;
-        setSyncBadge('online', 'Облако ✓');
+        setSyncBadge('online', 'Облако');
       }
     } catch (e) {
       isApplyingRemote = false;
@@ -2366,17 +2724,17 @@ function startCloudListener(user) {
 function updateAccountModalUI() {
   const outBox = document.getElementById('authLoggedOutBox');
   const inBox = document.getElementById('authLoggedInBox');
-  const openBtn = document.getElementById('openAccountBtn');
+  const btnTxt = document.getElementById('accountBtnText');
   if (fbUser) {
     outBox.classList.add('hidden');
     inBox.classList.remove('hidden');
     document.getElementById('accountEmailLabel').textContent = fbUser.email || 'Пользователь';
     const shortName = (fbUser.email || 'Кабинет').split('@')[0];
-    openBtn.textContent = '👤 ' + (shortName.length > 14 ? shortName.slice(0, 14) + '…' : shortName);
+    if (btnTxt) btnTxt.textContent = shortName.length > 14 ? shortName.slice(0, 14) + '…' : shortName;
   } else {
     outBox.classList.remove('hidden');
     inBox.classList.add('hidden');
-    openBtn.textContent = '👤 Кабинет';
+    if (btnTxt) btnTxt.textContent = 'Кабинет';
     setSyncBadge('offline', 'Локально');
   }
 }
